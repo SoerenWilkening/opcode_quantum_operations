@@ -6,8 +6,8 @@
  * forward again (two reversals, two flips). What is not recorded takes effect at its call:
  * allocations (the result rail of a recorded template or load too), push/pop, tape bookkeeping.
  * A measurement, a bus store and an effect entry performed at its call are flush points: every
- * call recorded so far, in every open region, runs forward first. A free is held until after
- * the outermost reversed list. */
+ * call recorded so far, in every open region, runs forward first. A free is held until the list
+ * runs (run_all). */
 #include <stdio.h>
 #include <stdlib.h>
 #include "cqrt.h"
@@ -42,11 +42,31 @@ void cq_call_do(const cq_call *k) {
     recs[nrecs++] = (rec){ *k, 0 };
 }
 
-/* Runs the whole list in order and empties it; depth 0 meanwhile, so the calls execute. */
+/* Runs the whole list in order and empties it; depth 0 meanwhile, so the calls execute. A held free is
+ * performed right after the last listed call that names its rail, so the next rail reuses the qubits (a
+ * rail freed in a region is back at |0> there in either direction); one no listed call names waits for
+ * the end of the list. */
+typedef struct { int32_t h; uint32_t at; } held;
+static int by_at(const void *a, const void *b) { uint32_t x = ((const held *)a)->at, y = ((const held *)b)->at; return (x > y) - (x < y); }
+
 static void run_all(void) {
-    uint32_t d = depth;
+    uint32_t d = depth, f = 0;
+    held *hs = nfrees ? malloc(nfrees * sizeof *hs) : NULL;
+    if (nfrees && !hs) { fprintf(stderr, "cq_runtime: invert: out of memory\n"); abort(); }
+    for (uint32_t j = 0; j < nfrees; j++) {
+        hs[j] = (held){ frees[j], nrecs };
+        for (uint32_t i = nrecs; i-- > 0 && hs[j].at == nrecs; )
+            for (int q = 0; q < 6; q++) if (recs[i].k.h[q] == (uint32_t)frees[j]) { hs[j].at = i; break; }
+    }
+    if (nfrees) qsort(hs, nfrees, sizeof *hs, by_at);
     depth = 0;
-    for (uint32_t i = 0; i < nrecs; i++) run(&recs[i].k, recs[i].inv);
+    for (uint32_t i = 0; i < nrecs; i++) {
+        run(&recs[i].k, recs[i].inv);
+        while (f < nfrees && hs[f].at == i) cq_rail_free(hs[f++].h);
+    }
+    while (f < nfrees) cq_rail_free(hs[f++].h);
+    free(hs);
+    nfrees = 0;
     nrecs = 0;
     depth = d;
     for (uint32_t i = 0; i < d; i++) starts[i] = 0;
@@ -72,6 +92,4 @@ void cqrt_invert_end(void) {
     for (uint32_t i = s; i < nrecs; i++) recs[i].inv ^= 1;
     if (depth) return;
     run_all();
-    for (uint32_t i = 0; i < nfrees; i++) cq_rail_free(frees[i]);
-    nfrees = 0;
 }
