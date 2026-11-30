@@ -10,7 +10,7 @@ static uint8_t  *seen;   /* per qubit: touched by a gate */
 static uint32_t *when;   /* per qubit: layer of its last gate */
 static size_t    cap;
 static uint64_t  kinds[CQ_G_KINDS], total, nseen;
-static uint32_t  depth, maxidx;
+static uint32_t  depth, maxidx, setidx;   /* highest index a gate or cq_replay_set_bit wrote since the reset */
 static double    angles[CQ_REPLAY_ANGLES];
 static uint64_t  nrot;
 
@@ -63,12 +63,14 @@ void __quantum__qis__ry__ctl(double th, uint32_t c, uint32_t t) {
 void __quantum__qis__rz__body(double th, uint32_t q) { rot(th); gate(CQ_G_RZ, &q, 1); }
 int __quantum__qis__m__body(uint32_t q) { gate(CQ_G_M, &q, 1); return bit[q]; }
 
-void cq_replay_reset(void) {
-    memset(bit, 0, cap); memset(seen, 0, cap); memset(when, 0, cap * sizeof *when);
-    memset(kinds, 0, sizeof kinds); total = nseen = nrot = 0; depth = maxidx = 0;
+void cq_replay_reset(void) {   /* only up to the highest index written: a reset after one huge circuit stays cheap */
+    size_t n = (size_t)(maxidx > setidx ? maxidx : setidx) + 1;
+    if (n > cap) n = cap;
+    memset(bit, 0, n); memset(seen, 0, n); memset(when, 0, n * sizeof *when);
+    memset(kinds, 0, sizeof kinds); total = nseen = nrot = 0; depth = maxidx = setidx = 0;
 }
 int cq_replay_get_bit(uint32_t q) { return (size_t)q < cap ? bit[q] : 0; }
-void cq_replay_set_bit(uint32_t q, int v) { grow(q); bit[q] = v != 0; }
+void cq_replay_set_bit(uint32_t q, int v) { grow(q); bit[q] = v != 0; if (q > setidx) setidx = q; }
 uint64_t cq_replay_gates(void) { return total; }
 uint64_t cq_replay_gates_of(cq_gate_kind k) { return kinds[k]; }
 uint32_t cq_replay_depth(void) { return depth; }
