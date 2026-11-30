@@ -184,7 +184,7 @@ static int objects(int32_t ah, const cq_bit *addr, uint64_t base, uint64_t qm, o
     return *tot ? m : 0;
 }
 
-void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t w) {
+void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t w, uint32_t sl, int inv) {
     const cq_bit *addr = cq_rail_bits((int32_t)ah);
     cq_bit *h = cq_rail_bits((int32_t)hh);
     uint32_t pos[64], q = 0;
@@ -202,7 +202,7 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
     if (m) la = alloc(N, sizeof *la); else N = nul ? 0 : memory(base, qm, pos, q, &la);
     if (!N) {   /* nothing the address can be: no cell is reached; a store still takes its slot */
         if (getenv("CQ_QRAM_DEBUG")) fprintf(stderr, "cq_qram: w=%u q=%u objects none (%s) leaves=0\n", w, q, nul ? "null" : "memory");
-        if (op == CQ_BUS_STORE) cq_rail_alloc(8 * S, NULL);
+        if (op == CQ_BUS_STORE && !sl) cq_rail_alloc(8 * S, NULL);
         cq_qram_leaves = 0;
         free(la);
         return;
@@ -276,9 +276,16 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
     /* "Data": cn, what the stored or swapped rail can hold, weak if it has no address note; cu, what h
      * takes from the cells: the union over those it reads (a swap: or what it had). */
     const cq_note null = { 0, { { 0, 0 } } };
-    int zero = cq_rail_zero((int32_t)hh), dh = op == CQ_BUS_SWAP || (op == CQ_BUS_LOAD && zero);
-    cq_note cn = cq_note_content((int32_t)hh), ct, cu = zero ? null : cn;
+    int32_t th = sl ? (int32_t)sl : (int32_t)hh;   /* the rail the cells' content goes to: a tape slot is noted as h is */
+    uint32_t tw = sl ? 8 * S : w;
+    int zero = cq_rail_zero(th), dh = op == CQ_BUS_SWAP || sl || (op == CQ_BUS_LOAD && zero);
+    cq_note cn = cq_note_content((int32_t)hh), ct, cu = zero ? null : cq_note_content(th);
     int weak = !(w == 64 && cq_note_get((int32_t)hh).n > 0);
+    if (sl && inv) {   /* the inverse: the slot gets cells ^ v, the cells what the slot holds */
+        cu = cq_note_union(cu, cn);
+        cn = cq_note_content(th);
+        weak = !(tw == 64 && cq_note_get(th).n > 0);
+    }
     cq_word wm = { 0 };
     for (size_t k = 0; k < (size_t)N * S; k++) {
         if (dh && cu.n >= 0 && (!k || rs[k].a != rs[k - 1].a)) { cq_cell_kind(rs[k].a, &ct, &wm); cu = cq_note_union(cu, ct); }
@@ -288,7 +295,7 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
     /* The load rule (cq_rt.h): a |0> 64-bit h that a load or swap fills gets hn, the union over the leaves
      * of their 8 cells' address notes. */
     cq_note hn = null;
-    int toh = w == 64 && op != CQ_BUS_STORE && zero;
+    int toh = tw == 64 && zero && (op != CQ_BUS_STORE || (sl && !inv));
     for (uint32_t a = 0; toh && hn.n >= 0 && a < N; a++) {
         cq_bit v[64];
         int quantum = 0;
@@ -315,11 +322,12 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
         cq_bit *U = cq_tape_bits(&A, r.wb * (N - 1));
         if (op == CQ_BUS_SWAP) { bcast(&r, h, U); load(&r, h, t, X, n); bcast(&r, h, U); }
         else {   /* store: ts = old cells, then cells ^= ts ^ v = old ^ v, so they hold v */
-            cq_bit *ts = cq_rail_bits(cq_rail_alloc(8 * S, NULL));
-            load(&r, ts, t, X, n);
+            cq_bit *ts = cq_rail_bits(sl ? (int32_t)sl : cq_rail_alloc(8 * S, NULL));
+            if (!inv) load(&r, ts, t, X, n);
             for (uint32_t i = 0; i < w; i++) cq_cx(&h[i], &ts[i]);
             bcast(&r, ts, U);
             for (uint32_t i = 0; i < w; i++) cq_cx(&h[i], &ts[i]);
+            if (inv) load(&r, ts, t, X, n);   /* the same list reversed */
         }
         /* The cell rule, per reached cell: the union of what it could hold and what the rail can. Data
          * adds nothing, so a data rail leaves it as it was; an unknown rail leaves it unknown (cq_cell_write). */
@@ -336,8 +344,8 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
     }
     cq_tape_undo(&A);   /* PLANE and DECODE reversed; every ancilla back to the pool */
     cq_host_freeze(0);
-    if (toh) cq_note_set((int32_t)hh, &hn);
-    if (dh) cq_content_set((int32_t)hh, &cu);
+    if (toh) cq_note_set(th, &hn);
+    if (dh) cq_content_set(th, &cu);
     free(X); free(n); free(r.G); free(r.cell); free(r.at); free(rs);
 }
 

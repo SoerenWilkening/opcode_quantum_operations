@@ -173,7 +173,10 @@ CQ_WIDTHS_WIDE(WIDE_)
 #define FP_(n, bits, T) CORE_(n, bits, T lit, T, V_FP_, OUT_FP_)
 CQ_FP_WIDTHS(FP_)
 
-void cqrt_free(uint32_t h) { cq_inv_free((int32_t)h); }   /* trusted: m, x on 1, back to the pool */
+void cqrt_free(uint32_t h) {
+    if (cq_rail_kept((int32_t)h)) die("cqrt_free of a tape rail (cqrt_keep): it lives for the shot", h);
+    cq_inv_free((int32_t)h);
+}   /* trusted: m, x on 1, back to the pool */
 
 /* The i1 logic, t ^= f(a, b): each its own inverse. */
 enum { NOT, AND, OR, XOR };

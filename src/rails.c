@@ -6,7 +6,7 @@
 #include "cq_rt.h"
 
 /* bits == NULL: free or never made, or a cell handle (cell, addr: cq_rt.h) that no call has bound. */
-typedef struct { uint32_t width; cq_bit *bits; void *note; uint64_t addr; uint8_t cell; } rail;
+typedef struct { uint32_t width; cq_bit *bits; void *note; uint64_t addr; uint8_t cell, kept; } rail;   /* kept: a tape rail (src/keep.c) */
 
 static rail   *slot;
 /* shortcut: a freed slot keeps its 16 bytes forever; reuse slots if handle churn ever matters. */
@@ -28,7 +28,7 @@ int32_t cq_rail_alloc(uint32_t width, const uint64_t *v) {
     if (!b) die("out of memory", width);
     for (uint32_t i = 0; i < width; i++)
         b[i] = cq_bit_const(v && (v[i / 64] >> (i % 64)) & 1);
-    slot[n] = (rail){ width, b, NULL, 0, 0 };
+    slot[n] = (rail){ width, b, NULL, 0, 0, 0 };
     return n++;
 }
 
@@ -45,7 +45,7 @@ uint32_t cq_rail_width(int32_t h) { return h > 0 && h < n && slot[h].cell ? slot
 int32_t cq_cell_alloc(uint32_t width, uint64_t addr) {
     int32_t h = cq_rail_alloc(width, NULL);
     free(slot[h].bits);
-    slot[h] = (rail){ width, NULL, NULL, addr, 1 };
+    slot[h] = (rail){ width, NULL, NULL, addr, 1, 0 };
     return h;
 }
 
@@ -64,6 +64,8 @@ void cq_cell_bind(int32_t h, int on) {
     if (on && !r->bits) die("out of memory", r->width);
 }
 void   **cq_rail_note(int32_t h)  { return &get(h)->note; }
+void     cq_rail_keep(int32_t h)  { get(h)->kept = 1; }
+int      cq_rail_kept(int32_t h)  { return h > 0 && h < n && slot[h].kept; }
 
 /* ---- Operation notes (cq_rt.h). The defaults; a gate backend's own definitions replace them. */
 __attribute__((weak)) int  cq_gates_op_begin(const char *name) { (void)name; return 0; }
