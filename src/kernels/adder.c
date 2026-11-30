@@ -39,6 +39,7 @@ void cq_tape_ccx(cq_tape *t, const cq_bit *a, const cq_bit *b, cq_bit *q) { cq_c
 void cq_tape_undo(cq_tape *t) {
     while (t->n) {
         const cq_tape_gate *g = &t->g[--t->n];
+        if (t->n >= 16) { const cq_tape_gate *p = g - 16; cq_soon(p->a); cq_soon(p->b); cq_soon(p->t); }   /* a hint, 16 gates ahead */
         if (g->b) cq_ccx(g->a, g->b, g->t); else if (g->a) cq_cx(g->a, g->t); else cq_x(g->t);
     }
     for (size_t k = 0; k < t->nblk; k++) {

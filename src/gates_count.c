@@ -44,6 +44,8 @@ static uint64_t *at(uint32_t q) {
     return &when[q];
 }
 
+void cq_gates_soon(uint32_t q) { if ((size_t)q < cap) __builtin_prefetch(&when[q], 1); }
+
 static void gate(int k, const uint32_t *qs, int n) {
     uint64_t layer = 0;
     for (int i = 0; i < n; i++) {
