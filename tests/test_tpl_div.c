@@ -93,7 +93,7 @@ static void clean(void) {
     static hx_val r_##tag(const hx_val *a, uint32_t w) { return ref(OPN, a, w); } \
     static void c_##tag(void) { const hx_op h = { #tag, 2, 0, f_##tag, u_##tag, r_##tag }; \
         hx_max_samples = (N); assert(hx_run(&h, bits, 0, NULL) == HX_OK); hx_max_samples = 0; }
-/* Samples per symbol and width, fewer where a call is big (~10^6 gates at i200); main() prints them.
+/* Samples per symbol and width, fewer where a call is big (~10^7 gates at i200); main() prints them.
  * Edge values (0, 1, -1, INT_MIN, INT_MAX per operand) come first; pinned() covers them at every width. */
 #define BARE_SAMPLES(bits) ((bits) <= 8 ? 100 : (bits) <= 32 ? 12 : (bits) <= 64 ? 4 : 2)
 #define LIT_SAMPLES(bits) ((bits) <= 8 ? 20 : (bits) <= 32 ? 4 : 2)
@@ -157,7 +157,7 @@ static void pinned(const bin_fn *f, uint32_t w) {
         { big, big }, { smin, smin },                                    /* equal */
         { small, big }, { one, smin },                                   /* divisor > dividend */
     };
-    /* Above i64 (a call is up to ~10^6 gates) only divisor 0, INT_MIN / -1 and the aliased pair. */
+    /* Above i64 (a call is up to ~10^7 gates) only divisor 0, INT_MIN / -1 and the aliased pair. */
     unsigned np = w <= 64 ? sizeof pairs / sizeof *pairs : 1;
     for (int op = 0; op < 4; op++) {
         for (unsigned k = 0; k < np; k++) pin1(f[op], op, w, pairs[k][0], pairs[k][1], 0);
@@ -195,7 +195,7 @@ INV_(i32, 32, lit_i32)
 /* ---- goldschmidt_dadda (kmgy.34) through its own cq_k_* kernels: kernel_choice ships it only from some
  * width up, so the templates above would leave it untested below. Every (a, b) at W <= 5, adversarial
  * pairs wider (divisor 0, 1, 2, 3, -1, powers of two and their neighbours, INT_MIN / -1, a < b, a = b, and
- * a = q b - 1, q b, q b + 1, where q~ lands on either side of q), forced-quantum (ancillae and pool checked)
+ * a = q b - 1, q b, q b + 1, where q~ is q - 1 or q), forced-quantum (ancillae and pool checked)
  * and all-classical (no gate, no qubit); then the sampled harness up to i64. */
 static const cq_kernel_fn recip_k[4] = { cq_k_udiv_recip, cq_k_urem_recip, cq_k_sdiv_recip, cq_k_srem_recip };
 static void recip1(int op, uint32_t w, hx_val x, hx_val y, int quantum) {
