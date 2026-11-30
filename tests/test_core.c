@@ -176,6 +176,19 @@ int main(void) {
 #define CHECK_(n, ...) check_##n(); printf("%-5s alloc measure free copy[_controlled] xorc[_controlled]: ok\n", #n);
     CQ_WIDTHS(CHECK_) CQ_FP_WIDTHS(CHECK_)
 
+    /* A control that is also a control of the gate collapses (q AND q = q): copy_i1_controlled(c, c, d)
+     * is one CX(c, d), never a CCX, and d = c for both values of c. */
+    for (int v = 0; v < 2; v++) {
+        cq_replay_reset();
+        uint32_t c = cqrt_alloc_i1(0), d = cqrt_alloc_i1(0);
+        force(c); force(d);
+        cq_replay_set_bit(cq_rail_bits((int32_t)c)[0].q, v);
+        cqrt_copy_i1_controlled(c, c, d);
+        assert(cq_replay_gates() == 1 && cq_replay_gates_of(CQ_G_CNOT) == 1);
+        assert(cq_replay_get_bit(cq_rail_bits((int32_t)d)[0].q) == v);
+        cqrt_free(c); cqrt_free(d);
+    }
+
     /* push/pop: LIFO, nesting, growth, no gate. */
     cq_replay_reset();
     cqrt_push(1); cqrt_push(2);

@@ -288,6 +288,17 @@ static void controls(uint8_t *ro) {
     cqrt_qram_swap_i32_hl_controlled(cq, M, (uintptr_t)b, z);
     assert(is_quantum((uintptr_t)b) && is_quantum((uintptr_t)b + 3) && peek(z).l[0] == 0);
     cqrt_free(c0); cqrt_free(v); cqrt_free(cq); cqrt_free(z);
+    /* The control is also the stored value (q AND q = q): the cells ^= v under c is CX(c, cell), no CCX. */
+    static uint8_t e[2];
+    for (int bit = 0; bit < 2; bit++) {
+        cq_replay_reset();
+        uint32_t c1 = prep((hx_val){ { (uint64_t)bit } }, 1, 1);
+        cqrt_qram_store_i1_hl_controlled(c1, M, (uintptr_t)(e + bit), c1);
+        assert(cq_replay_gates_of(CQ_G_CCX) == 0 && cq_replay_gates_of(CQ_G_CNOT) > 0);
+        uint32_t l = cqrt_qram_load_i1_hl(M, (uintptr_t)(e + bit));
+        assert(peek(l).l[0] == (uint64_t)bit);
+        cqrt_free(l); cqrt_free(c1);
+    }
 }
 
 static void no_fault(uint8_t *ro) {
