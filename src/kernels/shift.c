@@ -394,9 +394,9 @@ static void funnel(int32_t oh, const cq_bit *hi, const cq_bit *lo, const cq_bit 
         /* stage t: Y'_i = r_t ? Y_(i+s) : Y_i, for the positions the later stages still read */
         uint32_t s = 1u << t, last = t == n - 1, rest = (1u << n) - (2u << t);
         uint32_t need = last ? w : (w + rest < len ? w + rest : len);
-        /* copies only up to the last mux that has a quantum input: the rest are classical zeros, no gate */
+        /* copies only up to the last mux with an input that is not a classical zero: the rest emit no gate */
         uint32_t used = 0;
-        for (uint32_t i = 0; i < need; i++) if (cq_bit_is_q(*Y[i]) || (i + s < len && cq_bit_is_q(*Y[i + s]))) used = i + 1;
+        for (uint32_t i = 0; i < need; i++) if (Y[i]->kind != CQ_BIT_ZERO || (i + s < len && Y[i + s]->kind != CQ_BIT_ZERO)) used = i + 1;
         const cq_bit **c = NULL, **Yn = ptrs(need);
         if (fan_out) {
             const cq_bit **f = fan(r[t], used ? used : 1);
