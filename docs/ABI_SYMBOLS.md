@@ -161,6 +161,7 @@ rotated rail `h`. CR retires the argument order `(A, h)` (CR:72).
 | 37 | `cqrt_qram_swap_<W>_hl` | `void cqrt_qram_swap_<W>_hl(uint32_t m, uint64_t addr, uint32_t h)` | 1.10 (ABI:399) | INT+FP |
 | 38 | `cqrt_qram_swap_<W>_controlled` | `void cqrt_qram_swap_<W>_controlled(uint32_t c, uint32_t m, uint32_t addr, uint32_t h)` | 1.10 (ABI:399) | INT+FP |
 | 39 | `cqrt_qram_swap_<W>_hl_controlled` | `void cqrt_qram_swap_<W>_hl_controlled(uint32_t c, uint32_t m, uint64_t addr, uint32_t h)` | 1.10 (ABI:399) | INT+FP |
+| 39e | `cqrt_cell_<W>` | `uint32_t cqrt_cell_<W>(uint32_t m, uint64_t addr)` (no gate) | 1.10 "Cell handle" (CQ_lang `e794ce46d`) | INT+FP |
 | 39a | `cqrt_qram_object` | `void cqrt_qram_object(int64_t addr, int64_t size)` (no gate) | 1.10 "Objects" (CQ_lang `6055f5b4`, after this inventory's revision) | none |
 | 39b | `cqrt_qram_unbound` | `void cqrt_qram_unbound(uint32_t h)` (no gate) | 1.10 "No object" (CQ_lang `5840036e`) | none |
 | 39d | `cqrt_qram_data` | `void cqrt_qram_data(uint32_t h)` (no gate) | 1.10 "Data" (CQ_lang `f650cd26`) | none |

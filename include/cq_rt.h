@@ -62,6 +62,20 @@ cq_bit  *cq_rail_bits(int32_t h);       /* aborts on a bad or freed handle; stab
 uint32_t cq_rail_width(int32_t h);
 void     cq_rail_free(int32_t h);       /* cq_reset_bit on every bit, then drop the handle */
 
+/* ---- Cell handles (ABI §1.10 "Cell handle"): a handle with no bits of its own that names the low
+ * width bits of the cells at addr. cq_cells binds it for one call and releases it after: cq_rail_bits
+ * and cq_rail_note abort on one that is not bound, which is every position the ABI gives none.
+ * shortcut: every cqrt_cell call takes a new slot, as every load does; return one handle per
+ * (width, addr), which the ABI allows, if a long loop's slots ever matter. */
+int32_t  cq_cell_alloc(uint32_t width, uint64_t addr);
+int      cq_cell_addr(int32_t h, uint64_t *addr);    /* 0: not a cell handle; 1: one, not bound; 2: bound */
+void     cq_cell_bind(int32_t h, int on);            /* on: bits, all 0; off: bits and note dropped, no gate */
+/* Around one call, in = 1 before and 0 after, for the cell handles among h[j], j a bit of ro | rw
+ * (src/bus.c). rw: the cells are swapped into the handle before and back after, with no gate, so the
+ * overlay and the notes are those of the in-place form. ro: the handle's bits are the cells' own, as a
+ * _hl load reads them; no cell changes. Aborts where two of them overlap and one is rw. */
+void     cq_cells(const uint32_t *h, uint32_t ro, uint32_t rw, int in);
+
 /* ---- Derivation notes (ABI §1.10 "Objects", src/note.c): a classical note beside a 64-bit rail naming
  * the objects its value derives from; never a gate. An entry names an object by its start when noted
  * (resolve it with cq_object_at at use: registrations merge); end = 1: the value is at or past that
@@ -104,6 +118,7 @@ struct cq_call {
     uint32_t n[4];      /* small integers: width, op, flags */
     double   theta;
     uint64_t v[4];      /* a literal's limbs, or a classical address */
+    uint8_t  ro, rw;    /* bit j: h[j] may be a cell handle, read only (ro) or the in-place target (rw) */
 };
 void cq_call_do(const cq_call *k);
 int  cq_inv_open(void);               /* a region is open */

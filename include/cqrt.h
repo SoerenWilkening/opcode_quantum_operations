@@ -72,8 +72,11 @@ void     cqrt_rz_qangle_controlled(uint32_t c, uint32_t A);
 
 /* Memory bus, §1.10 (src/bus.c). addr: a 64-bit rail in the plain forms, an address in the _hl
  * forms. The load _unc takes h before c (ABI:397, inventory D2). A quantum address rail goes through
- * the fan-out QRAM (src/qram.c), over at most 2^Q registered cells (cq_bus.h). */
+ * the fan-out QRAM (src/qram.c), over at most 2^Q registered cells (cq_bus.h).
+ * cqrt_cell_<W>: the cell handle of the low W bits of the cells at the classical addr; no gate, no qubit,
+ * never freed. It fills a rail operand of a core gate or template and means the cells as they are then. */
 #define CQRT_DECL_BUS_(n, ...) \
+    uint32_t cqrt_cell_##n(uint32_t m, uint64_t addr); \
     uint32_t cqrt_qram_load_##n(uint32_t m, uint32_t addr); \
     uint32_t cqrt_qram_load_##n##_hl(uint32_t m, uint64_t addr); \
     uint32_t cqrt_qram_load_##n##_controlled(uint32_t c, uint32_t m, uint32_t addr); \

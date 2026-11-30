@@ -116,7 +116,7 @@ cq_note cq_note_cells(uint64_t a, const cq_bit *rb, int quantum) {
 }
 
 /* ---- One access at a classical address (the _hl gate lists of §1.10 Impl). */
-enum { LOAD = CQ_BUS_LOAD, STORE = CQ_BUS_STORE, SWAP = CQ_BUS_SWAP };
+enum { LOAD = CQ_BUS_LOAD, STORE = CQ_BUS_STORE, SWAP = CQ_BUS_SWAP, BIND };   /* BIND: a load into |0> h with no gate, h's bits are the cells' (cq_cells) */
 #define MAX_CELLS ((CQ_RAIL_MAX_WIDTH + 7) / 8)
 
 /* h is the loaded or swapped rail, or the value v of a store; w bits. c: a qubit control, or
@@ -135,9 +135,9 @@ static void access(int op, const cq_bit *c, uint64_t a, cq_bit *h, uint32_t w, c
     cq_word m = { 0 };
     (void)pq;
     for (uint32_t j = 0; j < s && op != LOAD && c; j++) ow[j] = (uint8_t)cq_cell_kind(a + j, &ot[j], &m);
-    if (op == LOAD) {   /* the cells are controls only: nothing to put back */
+    if (op == LOAD || op == BIND) {   /* the cells are controls only: nothing to put back */
         for (uint32_t i = 0; i < w; i++)
-            if (c) cq_ccx(c, &cells[i], &h[i]); else cq_cx(&cells[i], &h[i]);
+            if (op == BIND) h[i] = cells[i]; else if (c) cq_ccx(c, &cells[i], &h[i]); else cq_cx(&cells[i], &h[i]);
         return;
     }
     /* A store swaps every bit of its cells with the fresh tape slot t, a swap the low w bits with h. */
@@ -194,7 +194,7 @@ static void bus_op(int op, int ctl, uint32_t c, uint32_t m, const uint32_t *ah, 
     /* The load rule (cq_rt.h): h = c ? the cells : 0, the cells' notes if QUANTUM. The cell rule: access. */
     /* The load rule (cq_rt.h): into a |0> h the address note of the 8 cells, and at any width cu, what the
      * cells read can hold; a swap leaves h with what it had or theirs. The cell rule: access. */
-    int zero = cq_rail_zero((int32_t)h), note = op != STORE && w == 64 && zero, dh = op == SWAP || (op == LOAD && zero);
+    int zero = cq_rail_zero((int32_t)h), note = op != STORE && w == 64 && zero, dh = op == SWAP || (op != STORE && zero);
     cq_bit cb8[64];
     cq_note cn = cq_note_content((int32_t)h), ct, cu = zero ? (cq_note){ 0, { { 0, 0 } } } : cn;
     cq_note nt = note ? cq_note_cells(a, cb8, cq_cells_read(a, cb8, 8)) : none;
@@ -204,6 +204,41 @@ static void bus_op(int op, int ctl, uint32_t c, uint32_t m, const uint32_t *ah, 
     access(op, cb, a, hb, w, NULL, &cn, weak);
     if (note) cq_note_set((int32_t)h, &nt);
     if (dh) cq_content_set((int32_t)h, &cu);
+}
+
+/* ---- Cell handles (cq_rt.h). The rw form is the ABI's own as-if: two uncontrolled _hl swaps, which
+ * are relabelings. */
+void cq_cells(const uint32_t *h, uint32_t ro, uint32_t rw, int in) {
+    for (int i = 0; (ro | rw) >> i; i++) {
+        uint64_t a, b;
+        int st = (ro | rw) >> i & 1 ? cq_cell_addr((int32_t)h[i], &a) : 0;
+        if (!st || st == (in ? 2 : 1)) continue;   /* not a cell handle, or the same one in an earlier position */
+        uint32_t w = cq_rail_width((int32_t)h[i]), s = (w + 7) / 8;
+        if (in) {
+            for (int j = 0; (ro | rw) >> j; j++)
+                if (j != i && (ro | rw) >> j & 1 && (rw >> i | rw >> j) & 1 && cq_cell_addr((int32_t)h[j], &b)
+                    && (b - a < s || a - b < (cq_rail_width((int32_t)h[j]) + 7) / 8))
+                    die("two cell handles of one call overlap and one is its target (BACKEND_ABI §1.10, Cell handle: Never), handle", h[i]);
+            cq_cell_bind((int32_t)h[i], 1);
+            bus_op(rw >> i & 1 ? SWAP : BIND, 0, 0, bus, NULL, a, h[i], w);
+            continue;
+        }
+        if (rw >> i & 1) bus_op(SWAP, 0, 0, bus, NULL, a, h[i], w);
+        else {
+            cq_bit c[8 * MAX_CELLS];
+            const cq_bit *x = cq_rail_bits((int32_t)h[i]);
+            cq_cells_read(a, c, s);
+            for (uint32_t k = 0; k < w; k++)
+                if (x[k].kind != c[k].kind || (cq_bit_is_q(x[k]) && x[k].q != c[k].q))
+                    die("a call changed a cell handle it may only read, handle", h[i]);
+        }
+        cq_cell_bind((int32_t)h[i], 0);
+    }
+}
+
+static uint32_t cell_handle(uint32_t m, uint64_t a, uint32_t w) {
+    if (!bus || m != bus) die("cqrt_cell: not the bus handle", m);
+    return (uint32_t)cq_cell_alloc(w, a);
 }
 
 void cq_bus_store_at(const cq_bit *c, uint64_t a, cq_bit *v, uint32_t w, cq_bit *t) {
@@ -234,6 +269,7 @@ static uint32_t load(int ctl, uint32_t c, uint32_t m, const uint32_t *ah, uint64
 
 /* Every width of CQ_WIDTHS and CQ_FP_WIDTHS; the fp tokens are bit patterns. */
 #define BUS_(n, bits, ...) \
+    uint32_t cqrt_cell_##n(uint32_t m, uint64_t addr) { return cell_handle(m, addr, bits); } \
     uint32_t cqrt_qram_load_##n(uint32_t m, uint32_t addr) { return load(0, 0, m, &addr, 0, bits); } \
     uint32_t cqrt_qram_load_##n##_hl(uint32_t m, uint64_t addr) { return load(0, 0, m, NULL, addr, bits); } \
     uint32_t cqrt_qram_load_##n##_controlled(uint32_t c, uint32_t m, uint32_t addr) { return load(1, c, m, &addr, 0, bits); } \

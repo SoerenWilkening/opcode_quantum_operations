@@ -27,6 +27,7 @@ static const struct { const char *fam, *op, *suf[9]; } CORE_W[] = {
                                "_controlled_unc", "_hl_controlled_unc" } },
     { "bus",   "qram_store", { "", "_hl", "_controlled", "_hl_controlled" } },   /* ABI:398, ABI:1121 */
     { "bus",   "qram_swap",  { "", "_hl", "_controlled", "_hl_controlled" } },   /* ABI:399, ABI:1121 */
+    { "bus",   "cell",       { "" } },                                           /* §1.10 "Cell handle" (CQ_lang e794ce46d) */
     { "tape",  "tape_effect", { "_controlled" } },                    /* §1.11 ABI:597, ABI:1123 */
     { "tape",  "tape_write",  { "", "_controlled", "_lit" } },        /* ABI:598-599, ABI:1124 */
 };

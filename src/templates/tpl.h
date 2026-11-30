@@ -37,6 +37,8 @@ static inline uint32_t cq_tpl_run(int op, uint32_t w, uint32_t o, const uint32_t
         return o;
     }
     const cq_kernel *k = cq_kernel_pick(op, w);
+    const uint32_t ro = (1u << kop->nargs) - 1;   /* every operand may be a cell handle, the result never (cq_rt.h) */
+    cq_cells(args, ro, 0, 1);
     uint32_t oh[5] = { o };
     for (int j = 0; j < kop->nargs; j++) oh[1 + j] = args[j];
     /* The derivation note (cq_rt.h) of a forward add, sub or select into a |0> o, from the operands as they are now. */
@@ -50,6 +52,7 @@ static inline uint32_t cq_tpl_run(int op, uint32_t w, uint32_t o, const uint32_t
     cq_op_begin(kop->name, unc, oh, 1 + kop->nargs);
     (unc && k->unc ? k->unc : k->emit)((int32_t)o, h, w);
     cq_op_end();
+    cq_cells(args, ro, 0, 0);
     if (note) cq_note_set((int32_t)o, &nt);
     if (!unc) cq_content_set((int32_t)o, &ct);
     return o;
@@ -69,10 +72,12 @@ static inline uint32_t cq_tpl_cast_run(int op, uint32_t from, uint32_t to, uint3
     if (cq_inv_open()) { cq_call_do(&(cq_call){ .run = cq_tpl_cast_k_, .h = { o, a }, .n = { (uint32_t)op, from, to, (uint32_t)unc } }); return o; }
     int32_t h = (int32_t)a;
     const cq_kernel *k = cq_kernel_pick(op, to);
+    cq_cells(&a, 1, 0, 1);
     cq_note ct = cq_note_content(h);   /* ABI §1.10 "Data": a cast passes on what its operand can hold */
     cq_op_begin(kop->name, unc, (uint32_t[]){ o, a }, 2);
     (unc && k->unc ? k->unc : k->emit)((int32_t)o, &h, to);
     cq_op_end();
+    cq_cells(&a, 1, 0, 0);
     if (!unc) cq_content_set((int32_t)o, &ct);
     return o;
 }

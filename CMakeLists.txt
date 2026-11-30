@@ -239,6 +239,21 @@ add_executable(test_note tests/test_note.c)   # the derivation note and its rule
 target_link_libraries(test_note cq_test_harness)
 add_test(NAME note COMMAND test_note)
 
+add_executable(test_cell tests/test_cell.c)   # the cell handle, ABI §1.10 "Cell handle"
+target_link_libraries(test_cell cq_test_harness)
+add_test(NAME cell COMMAND test_cell)
+
+# The same under the count and trace sinks: the cell form costs what the swap form does (tests/cell_sinks.c).
+foreach(cq_sink IN ITEMS count trace)
+  add_executable(cell_${cq_sink} tests/cell_sinks.c)
+  target_link_libraries(cell_${cq_sink} cq_backend cq_gates_${cq_sink})
+endforeach()
+add_test(NAME cell_count COMMAND sh -c "CQ_COUNT=cell_c.out \"$1\" cell && CQ_COUNT=cell_s.out \"$1\" swap && cmp cell_c.out cell_s.out"
+  cell_count $<TARGET_FILE:cell_count>)
+# The trace names registers by handle, which the two forms number differently: the gate records are compared.
+add_test(NAME cell_trace COMMAND sh -c "CQ_TRACE=cell_c.trace \"$1\" cell && CQ_TRACE=cell_s.trace \"$1\" swap && grep -cE '^(RY|CRY|MZ|# STAGE: logical)' cell_c.trace > cell_c.n && grep -cE '^(RY|CRY|MZ|# STAGE: logical)' cell_s.trace > cell_s.n && cmp cell_c.n cell_s.n && [ \"$(cat cell_c.n)\" -gt 0 ]"
+  cell_trace $<TARGET_FILE:cell_trace>)
+
 # Compare, select, min/max, abs (kmgy.14): src/kernels/cmp.c in the runtime, src/templates/cmp.c.
 target_sources(cq_backend PRIVATE src/kernels/cmp.c)
 target_sources(cq_backend PRIVATE src/templates/cmp.c)
