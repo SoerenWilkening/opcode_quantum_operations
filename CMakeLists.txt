@@ -197,11 +197,15 @@ set_target_properties(test_tape PROPERTIES ENABLE_EXPORTS ON)
 add_test(NAME tape COMMAND test_tape)
 
 # cq_invert begin/end (kmgy.8): src/invert.c; every reversible entry point goes through cq_call_do.
-target_sources(cq_backend PRIVATE src/invert.c)
+target_sources(cq_backend PRIVATE src/invert.c src/keep.c)   # keep.c: tape regions, cqrt_keep_*
 add_executable(test_invert tests/test_invert.c)
 target_link_libraries(test_invert cq_test_harness)
 set_target_properties(test_invert PROPERTIES ENABLE_EXPORTS ON)   # its effect callee is found by dlsym
 add_test(NAME invert COMMAND test_invert)
+# Tape regions (src/keep.c): cqrt_keep_begin/end, cqrt_keep_<W>, a bus store on a tape slot and its inverse.
+add_executable(test_keep tests/test_keep.c)
+target_link_libraries(test_keep cq_test_harness)
+add_test(NAME keep COMMAND test_keep)
 
 # Bit counting ctpop, ctlz, cttz (kmgy.16): src/kernels/count.c in the runtime, src/templates/count.c.
 target_sources(cq_backend PRIVATE src/kernels/count.c)

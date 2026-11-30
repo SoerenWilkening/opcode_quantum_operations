@@ -34,11 +34,13 @@ void cq_bus_store_at(const cq_bit *c, uint64_t a, cq_bit *v, uint32_t w, cq_bit 
 
 /* One access whose address rail addr (64 bits) holds a qubit: the QRAM of docs/QRAM_CONSTRUCTION.md
  * (src/qram.c). c: a qubit control, or NULL for none. h: the loaded or swapped rail, or the value
- * v of a store, w bits (handles: the derivation note, cq_rt.h). A store takes its tape slot here.
+ * v of a store, w bits (handles: the derivation note, cq_rt.h). A store takes its tape slot here, unless it is given one (sl).
  * A note naming objects bounds the leaves by them where that gives fewer than the bit pattern (ABI §1.10
  * "Objects"); else the leaves are every registered cell the bit pattern can reach ("The memory size"). */
 enum { CQ_BUS_LOAD, CQ_BUS_STORE, CQ_BUS_SWAP };
-void cq_qram_access(int op, const cq_bit *c, uint32_t addr, uint32_t h, uint32_t w);
+/* sl: a store's slot rail from a tape region (8 ceil(w/8) bits; src/keep.c), 0: a fresh one. inv (with sl
+ * only): the store's inverse, its gate list reversed on the same slot. */
+void cq_qram_access(int op, const cq_bit *c, uint32_t addr, uint32_t h, uint32_t w, uint32_t sl, int inv);
 /* Test only: nonzero makes every access take the bit-pattern bound; the leaves the last access built. */
 extern int cq_qram_force_bits;
 extern uint32_t cq_qram_leaves;

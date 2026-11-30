@@ -56,6 +56,16 @@ void     cqrt_push(uint32_t w);
 uint32_t cqrt_pop(void);
 void     cqrt_invert_begin(void);   /* src/invert.c */
 void     cqrt_invert_end(void);
+/* Tape regions (src/keep.c): tape `id` is a list of rails that lives for the shot. A region walks it from
+ * position 0; cqrt_keep_<W> gives the rail at the cursor: a fresh |0> one on the tape's first run, the same
+ * rail on every later run. A bus store called in an open region takes its slot from the tape and, inside a
+ * cqrt_invert region, is recorded and undone on that slot instead of being a flush point. Regions nest; no
+ * gate. A tape rail is never freed. */
+void     cqrt_keep_begin(int32_t id);
+void     cqrt_keep_end(void);
+#define CQRT_DECL_KEEP_(n, bits, ...) int32_t cqrt_keep_##n(void);
+CQ_WIDTHS(CQRT_DECL_KEEP_)
+CQ_FP_WIDTHS(CQRT_DECL_KEEP_)
 
 /* Rotations, §1.4-§1.7 (src/rot.c). A is an f64 rail; a quantum A runs the angle ladder
  * (src/ladder.c). */

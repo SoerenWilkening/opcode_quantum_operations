@@ -163,6 +163,7 @@ rotated rail `h`. CR retires the argument order `(A, h)` (CR:72).
 | 39 | `cqrt_qram_swap_<W>_hl_controlled` | `void cqrt_qram_swap_<W>_hl_controlled(uint32_t c, uint32_t m, uint64_t addr, uint32_t h)` | 1.10 (ABI:399) | INT+FP |
 | 39e | `cqrt_cell_<W>` | `uint32_t cqrt_cell_<W>(uint32_t m, uint64_t addr)` (no gate) | 1.10 "Cell handle" (CQ_lang `e794ce46d`) | INT+FP |
 | 39a | `cqrt_qram_object` | `void cqrt_qram_object(int64_t addr, int64_t size)` (no gate) | 1.10 "Objects" (CQ_lang `6055f5b4`, after this inventory's revision) | none |
+| 39f | `cqrt_keep_begin`, `cqrt_keep_end`, `cqrt_keep_<W>` | `void cqrt_keep_begin(int32_t id)`, `void cqrt_keep_end(void)`, `int32_t cqrt_keep_<W>(void)` at every W and fp token (no gate) | tape regions: a store in an open region takes its slot from the tape and is undone on it by cq_invert (src/keep.c; after this inventory's revision) | none |
 | 39b | `cqrt_qram_unbound` | `void cqrt_qram_unbound(uint32_t h)` (no gate) | 1.10 "No object" (CQ_lang `5840036e`) | none |
 | 39d | `cqrt_qram_data` | `void cqrt_qram_data(uint32_t h)` (no gate) | 1.10 "Data" (CQ_lang `f650cd26`) | none |
 | 39c | `cqrt_qram_pointer` | `void cqrt_qram_pointer(uint32_t h)` (no gate) | 1.10 "A pointer load" (CQ_lang `1a2cdc19`) | none |
