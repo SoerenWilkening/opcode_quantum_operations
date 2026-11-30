@@ -160,6 +160,167 @@ static const cq_bit *udivrem(int kind, uint32_t k, cq_tape *t, const cq_bit *a, 
     return rem ? x : NULL;
 }
 
+/* ---- Reciprocal division (kmgy.34): Goldschmidt's iteration on the Dadda multiplier (cq_mul).
+ * Normalise: s = clz(b) as the one-hot h_s (a suffix AND of ~b), B = b << s, A = a << s (shl_hot), so
+ * d = B / 2^W is in [1/2, 1) and q = floor(A / B). Seed x0 = 2 - u (u = 2d - 1, B's low W-1 bits, so
+ * x0 = 3 - 2d up to 2^-(W-1+g): the one's complement ~u with g ones appended) or 15/16 of it (one adder),
+ * E = d x0 - 1 exactly as computed: |E| < 1/8 (p = 3 bits) or <= 1/16 + 2^-(W+g-2) (p = 4); p = 4 only
+ * where it saves a squaring. Then 1/d = x0 (1 - E)(1 + E^2)(1 + E^4)... and k factors give exactly
+ * (1 - E^(2^k)) / d, k least with p 2^k >= W + 1. E^(2^i) by repeated squaring (one product level each)
+ * and the numerator chain M_0 = A x0 / 2^W, M_(i+1) = M_i f_i (f_0 = 1 - E, f_i = 1 + E^(2^i)) run side
+ * by side, M_k ~ Q = a / b after k + 1 product levels; q~ = floor(M_k), P = q~ b, one adder level decides.
+ * Fixed point: E and S_i ~ E^(2^i) with F = W + g fraction bits (eps = 2^-F), M with g, g = RG = 6, every
+ * floor exact (cq_mul forms the columns below its window). E_c = E - [0, eps) (the product's fraction
+ * bits, two's complement); f_0 = 1 + ~E_c = 1 - E_c - eps, relative error in (-(8/7) eps, 0]; S_1 =
+ * floor(E_c^2), S_(i+1) = floor(S_i^2): |S_i - E^(2^i)| < 2 eps (1.25 eps, then e (2 E^(2^i) + e) + eps).
+ * Bound: |M_k - Q| < Q |E|^(2^k) + Q (8/7 + 2 (k-1)) eps (factor errors; Q < 2^W, so 2^-g units) + (k+1)
+ * (9/8)(33/32)^(k-1) 2^-g (the k + 1 floors scaled by the later factors). Q |E|^(2^k) < 2^W 2^-(p 2^k)
+ * (1 + 2^-(W+g-6))^(2^k) < 0.52, and for k <= 7 (W <= 383) the 2^-g terms are < 24 / 64 < 0.38: |M_k - Q|
+ * < 1, so q~ = floor(M_k) is q - 1, q or q + 1, and q~ < 2^W (M_k - Q < 0.2). Then P = q~ b < 2^(W+1),
+ * r0 = a - P is in [-b, 2b): on W + 2 bits, r0 < 0 means q - 1 (r = r0 + b), r0 - b >= 0 means q + 1
+ * (r = r0 - b), at most one correction, exact. b = 0: B's top bit is 0 (z = ~B[W-1]); P = 0, r0 = a >= 0,
+ * the + 1 flag is masked by ~z, urem gives a and udiv the all-ones by a z term. r0 - b and r0 + b come
+ * from carry-save sums of a, ~P and ~b or b, so they take one adder level after P, beside r0's. */
+#define RG 6
+
+/* The n bits p as contiguous bits: p[0] itself when they already are, else a CX copy. */
+static const cq_bit *flat(cq_tape *t, const cq_bit **p, uint32_t n) {
+    uint32_t i = 1;
+    while (i < n && (uintptr_t)p[i] == (uintptr_t)p[0] + i * sizeof **p) i++;
+    if (i >= n) return p[0];
+    cq_bit *r = cq_tape_bits(t, n);
+    for (i = 0; i < n; i++) cq_tape_cx(t, p[i], &r[i]);
+    return r;
+}
+
+/* len fresh bits: v[i] ^ inv for i < n, inv above (the X first, so it folds on the classical 0). */
+static cq_bit *copy_(cq_tape *t, const cq_bit *v, uint32_t n, uint32_t len, int inv) {
+    cq_bit *r = cq_tape_bits(t, len);
+    for (uint32_t i = 0; i < len; i++) {
+        if (inv) cq_tape_x(t, &r[i]);
+        if (i < n) cq_tape_cx(t, &v[i], &r[i]);
+    }
+    return r;
+}
+
+/* Bits lo .. lo+n-1 of x y (sgn: two's complement) as contiguous bits; p: n pointers of scratch. */
+static const cq_bit *mulw(cq_tape *t, const cq_bit *x, uint32_t nx, const cq_bit *y, uint32_t ny, int sgn, uint32_t lo, uint32_t n, const cq_bit **p) {
+    cq_mul(CQ_MUL_TREE, t, x, nx, y, ny, sgn, lo, n, p);
+    return flat(t, p, n);
+}
+
+/* s + c = x + y + z on n bits, c[0] = 1 a spare +1: y ^ z and y z first, so x (late) waits on two gates. */
+static void csa(cq_tape *t, const cq_bit *x, const cq_bit *y, const cq_bit *z, uint32_t n, cq_bit **s, cq_bit **c) {
+    cq_bit *S = *s = cq_tape_bits(t, n), *C = *c = cq_tape_bits(t, n);
+    cq_tape_x(t, &C[0]);
+    for (uint32_t i = 0; i < n; i++) {
+        cq_tape_cx(t, &y[i], &S[i]); cq_tape_cx(t, &z[i], &S[i]);
+        if (i + 1 < n) cq_tape_ccx(t, &y[i], &z[i], &C[i + 1]);
+    }
+    for (uint32_t i = 0; i < n; i++) {             /* maj = y z ^ x (y ^ z) */
+        if (i + 1 < n) cq_tape_ccx(t, &x[i], &S[i], &C[i + 1]);
+        cq_tape_cx(t, &x[i], &S[i]);
+    }
+}
+
+/* x << s on n fresh bits for the one-hot h_j = [s == j], j < nh: every term x_i h_j of a column below n
+ * is one CCX on fan-out copies (each copy used once), and as at most one term of a column is 1, a CX tree
+ * XORs it onto the result bit: depth about 2 log2 n, against a log2 n stage barrel of selects. */
+static const cq_bit *shl_hot(cq_tape *t, const cq_bit *x, uint32_t nx, const cq_bit *const *h, uint32_t nh, uint32_t n) {
+    cq_bit *r = cq_tape_bits(t, n), **fx = xmalloc(nx * sizeof *fx), **fh = xmalloc(nh * sizeof *fh), **l = xmalloc(nh * sizeof *l);
+    uint32_t *ux = calloc(nx, sizeof *ux), *uh = calloc(nh, sizeof *uh);
+    if (!ux || !uh) abort();
+    for (uint32_t i = 0; i < nx; i++) fx[i] = cq_tape_fanout(t, &x[i], (nh < n - i ? nh : n - i) - 1);
+    for (uint32_t j = 0; j < nh; j++) fh[j] = cq_tape_fanout(t, h[j], (nx < n - j ? nx : n - j) - 1);   /* nh <= n */
+    for (uint32_t c = 0; c < n; c++) {
+        uint32_t m = 0;
+        for (uint32_t j = 0; j <= c && j < nh; j++) {
+            uint32_t i = c - j;
+            if (i >= nx) continue;
+            l[m] = cq_tape_bits(t, 1);
+            cq_tape_ccx(t, ux[i] ? &fx[i][ux[i] - 1] : &x[i], uh[j] ? &fh[j][uh[j] - 1] : h[j], l[m++]);
+            ux[i]++; uh[j]++;
+        }
+        for (uint32_t d = 1; d < m; d *= 2)
+            for (uint32_t e = 0; e + d < m; e += 2 * d) cq_tape_cx(t, l[e + d], l[e]);
+        if (m) cq_tape_cx(t, l[0], &r[c]);
+    }
+    free(fx); free(fh); free(l); free(ux); free(uh);
+    return r;
+}
+
+/* Records a / b (rem: a mod b), w bits each, unsigned, CR §2 for b = 0; returns the w result bits. */
+static const cq_bit *recip(cq_tape *t, const cq_bit *a, const cq_bit *b, uint32_t w, int rem) {
+    /* The seed: x0 = 3 - 2d (|E| <= 1/8, p = 3 bits) or 15/16 of it (|E| <= 1/16 + tiny, p = 4, one adder
+     * more), whichever needs fewer squarings: k least with p 2^k >= W + 1. */
+    uint32_t k3 = 1, k = 1, na = 2 * w - 1, F = w + RG, nm = w + 1 + RG, n2 = w + 2;
+    while ((3u << k3) < w + 1) k3++;
+    while ((4u << k) < w + 1) k++;
+    uint32_t pb = k < k3 ? 4 : 3;
+    if (pb == 3) k = k3;
+    const cq_bit **p = xmalloc((3 * w + 2 * RG + 4) * sizeof *p), **z = xmalloc((w + 1) * sizeof *z), **h = xmalloc(w * sizeof *h);
+    suffix_and(t, copy_(t, b, w, w, 1), w, z);                          /* z[m]: b_m .. b_(w-1) all 0 */
+    for (uint32_t j = 0; j < w; j++) h[j] = and_(t, z[w - j], &b[w - 1 - j]);   /* [clz(b) == j] */
+    const cq_bit *B = shl_hot(t, b, w, h, w, w), *A = shl_hot(t, a, w, h, w, na);
+    /* nu = g ones, ~U (U = B's low w - 1 bits), a one: 2 - u - 2^-(W-1+g). x0 = nu or nu - (nu >> 4), the
+     * shifted copy apart: an adder reading one bit at two positions would chain them. */
+    cq_bit *nu = cq_tape_bits(t, RG + w);
+    for (uint32_t i = 0; i < RG + w; i++) {
+        cq_tape_x(t, &nu[i]);
+        if (i >= RG && i + 1 < RG + w) cq_tape_cx(t, &B[i - RG], &nu[i]);
+    }
+    const cq_bit *x0 = pb == 3 ? nu : cq_adder(cq_adder_kind(RG + w), t, nu, copy_(t, nu + 4, RG + w - 4, RG + w, 0), 1, &one,
+                                               RG + w, CQ_ADD_SUM).s;
+    /* E = d x0 - 1, two's complement on F - 2 bits (|E| < 1/8): the fraction bits of the product B x0. */
+    const cq_bit *E = mulw(t, B, w, x0, RG + w, 0, w - 1, F - 2, p), *S = E;
+    const cq_bit *M = mulw(t, A, na, x0, RG + w, 0, na, nm, p);               /* M_0 = A x0 / 2^W */
+    cq_bit *f = cq_tape_bits(t, F + 1);                                       /* f_0 = 1 + ~E = 1 - E - eps */
+    for (uint32_t i = 0; i < F + 1; i++) {
+        if (i < F) cq_tape_x(t, &f[i]);
+        cq_tape_cx(t, &E[i < F - 2 ? i : F - 3], &f[i]);
+    }
+    for (uint32_t i = 1;; i++) {
+        M = mulw(t, M, nm, f, F + 1, 0, F, nm, p);
+        if (i == k) break;
+        uint32_t ni = F + 1 - (pb << i), nx = i > 1 ? F + 1 - (pb << (i - 1)) : F - 2;   /* S_i < 2^-(p 2^i - 1) */
+        S = mulw(t, S, nx, S, nx, i == 1, F, ni, p);
+        f = copy_(t, S, ni, F + 1, 0);
+        cq_tape_x(t, &f[F]);                            /* f_i = 1 + S_i */
+    }
+    const cq_bit *q = M + RG;                           /* q~ = floor(M_k), w bits */
+    /* r0 = a - P, rm = a - P - b, rp = a - P + b on n2 bits; the flags r0 < 0 and rm >= 0 (b != 0). */
+    uint32_t np = w + 1 < 2 * w ? w + 1 : 2 * w;
+    const cq_bit *P = mulw(t, q, w, b, w, 0, 0, np, p);
+    cq_bit *a2 = copy_(t, a, w, n2, 0), *bz = copy_(t, b, w, n2, rem ? 0 : 1), *nP = copy_(t, P, np, n2, 1), *s, *c;
+    const cq_bit *r0 = cq_adder(cq_adder_kind(n2), t, a2, nP, 0, &one, n2, CQ_ADD_SUM).s, *rp = NULL;
+    if (rem) {                                          /* bz is b: rp = s + c */
+        csa(t, nP, a2, bz, n2, &s, &c);
+        rp = cq_adder(cq_adder_kind(n2), t, s, c, 0, NULL, n2, CQ_ADD_SUM).s;
+        bz = copy_(t, b, w, n2, 1);
+    }
+    csa(t, nP, a2, bz, n2, &s, &c);                     /* bz is ~b: rm = s + c + 1 */
+    const cq_bit *rm = cq_adder(cq_adder_kind(n2), t, s, c, 0, &one, n2, CQ_ADD_SUM).s;
+    const cq_bit *neg = &r0[n2 - 1], *pos = andnot_(t, &B[w - 1], &rm[n2 - 1]);
+    /* The result: v0 ^ [neg] (v0 ^ xm) ^ [pos] (v0 ^ xp), and for udiv ^ [b = 0] ~q~. */
+    const cq_bit *v0 = rem ? r0 : q, *xm = rp, *xp = rm;
+    if (!rem) {
+        xm = cq_adder(cq_adder_kind(w), t, q, zeros, 1, NULL, w, CQ_ADD_SUM).s;   /* q~ - 1 */
+        xp = cq_adder(cq_adder_kind(w), t, q, zeros, 0, &one, w, CQ_ADD_SUM).s;   /* q~ + 1 */
+    }
+    cq_bit *dm = copy_(t, v0, w, w, 0), *dp = copy_(t, v0, w, w, 0), *res = copy_(t, v0, w, w, 0);
+    for (uint32_t i = 0; i < w; i++) { cq_tape_cx(t, &xm[i], &dm[i]); cq_tape_cx(t, &xp[i], &dp[i]); }
+    if (!rem) {
+        cq_bit *zb = copy_(t, &B[w - 1], 1, 1, 1), *nq = copy_(t, q, w, w, 1);
+        const cq_bit *fz = cq_tape_fanout(t, zb, w - 1);
+        for (uint32_t i = 0; i < w; i++) cq_tape_ccx(t, i ? &fz[i - 1] : zb, &nq[i], &res[i]);
+    }
+    const cq_bit *fn = cq_tape_fanout(t, neg, w - 1), *fp = cq_tape_fanout(t, pos, w - 1);
+    for (uint32_t i = 0; i < w; i++) cq_tape_ccx(t, i ? &fn[i - 1] : neg, &dm[i], &res[i]);
+    for (uint32_t i = 0; i < w; i++) cq_tape_ccx(t, i ? &fp[i - 1] : pos, &dp[i], &res[i]);
+    free(p); free(z); free(h);
+    return res;
+}
+
 /* Records (x ^ s..s) + s for w bit pointers x, f the w - 1 copies of s: x negated when s. */
 static const cq_bit *cneg(int kind, cq_tape *t, const cq_bit *const *x, const cq_bit *s, const cq_bit *f, uint32_t w) {
     cq_bit *v = cq_tape_bits(t, w);
@@ -187,11 +348,11 @@ static void divrem(int op, int kind, uint32_t k, int32_t o, const int32_t *args,
         a = cneg(kind, &t, p, sa, fa, w);
         for (uint32_t k = 0; k < w; k++) p[k] = &b[k];
         b = cneg(kind, &t, p, sb, fb, w);
-        r = udivrem(kind, k, &t, a, b, w, rem, q);
-        if (rem) for (uint32_t k = 0; k < w; k++) q[k] = &r[k];
+        r = k ? udivrem(kind, k, &t, a, b, w, rem, q) : recip(&t, a, b, w, rem);
+        if (r) for (uint32_t k = 0; k < w; k++) q[k] = &r[k];
         r = cneg(kind, &t, q, s, fs, w);
         for (uint32_t k = 0; k < w; k++) q[k] = &r[k];
-    } else if ((r = udivrem(kind, k, &t, a, b, w, rem, q)))
+    } else if ((r = k ? udivrem(kind, k, &t, a, b, w, rem, q) : recip(&t, a, b, w, rem)))
         for (uint32_t k = 0; k < w; k++) q[k] = &r[k];
     for (uint32_t k = 0; k < w; k++) cq_cx(q[k], &ob[k]);
     cq_tape_undo(&t);
@@ -202,7 +363,8 @@ static void divrem(int op, int kind, uint32_t k, int32_t o, const int32_t *args,
     void cq_k_##name##_ripple(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_RIPPLE, 1, o, a, w); } \
     void cq_k_##name##_lookahead(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 1, o, a, w); } \
     void cq_k_##name##_r4(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 2, o, a, w); } \
-    void cq_k_##name##_r8(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 3, o, a, w); }
+    void cq_k_##name##_r8(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 3, o, a, w); } \
+    void cq_k_##name##_recip(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 0, o, a, w); }
 DIV_K_(udiv, UDIV)
 DIV_K_(urem, UREM)
 DIV_K_(sdiv, SDIV)

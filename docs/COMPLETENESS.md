@@ -85,8 +85,9 @@ No symbol is missing, none extra, none out of scope; no `__quantum__*` defined; 
 - Linux untested (kmgy.40); x86-64 only: the host call in src/tape.c is the SysV convention, and
   src/hostmem.c has Mach and Linux paths only (`#error` otherwise). The ABI's target is x86-64 (CR:68).
 - The default of Q, `CQ_MAX_QADDR_BITS` = 22, is provisional (CMakeLists.txt).
-- Division is the deepest family; a shallower wide-width candidate is open (kmgy.34). Test time:
-  kmgy.35. `select` emits bit by bit when its inputs overlap: kmgy.37.
+- Division is the deepest family. From i24/i26 up the Goldschmidt divider (kmgy.34) ships: 4.3x shallower
+  at i200 than radix 8, at ~11x its qubits (2.8 10^6 at i200). Test time: kmgy.35. `select` emits
+  bit by bit when its inputs overlap: kmgy.37.
 - Sample counts reduced at wide widths (Done-when 2 above).
 - The replay backend cannot verify rotation controls or angles beyond the logged list.
 

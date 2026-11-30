@@ -834,24 +834,24 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         3, /* i16 radix8_lookahead */
         3, /* i17 radix8_lookahead */
         3, /* i24 radix8_lookahead */
-        3, /* i26 radix8_lookahead */
-        3, /* i28 radix8_lookahead */
-        3, /* i29 radix8_lookahead */
-        3, /* i31 radix8_lookahead */
-        3, /* i32 radix8_lookahead */
-        3, /* i33 radix8_lookahead */
-        3, /* i40 radix8_lookahead */
-        3, /* i43 radix8_lookahead */
-        3, /* i48 radix8_lookahead */
-        3, /* i50 radix8_lookahead */
-        3, /* i56 radix8_lookahead */
-        3, /* i63 radix8_lookahead */
-        3, /* i64 radix8_lookahead */
-        3, /* i80 radix8_lookahead */
-        3, /* i100 radix8_lookahead */
-        3, /* i112 radix8_lookahead */
-        3, /* i128 radix8_lookahead */
-        3, /* i200 radix8_lookahead */
+        4, /* i26 goldschmidt_dadda */
+        4, /* i28 goldschmidt_dadda */
+        4, /* i29 goldschmidt_dadda */
+        4, /* i31 goldschmidt_dadda */
+        4, /* i32 goldschmidt_dadda */
+        4, /* i33 goldschmidt_dadda */
+        4, /* i40 goldschmidt_dadda */
+        4, /* i43 goldschmidt_dadda */
+        4, /* i48 goldschmidt_dadda */
+        4, /* i50 goldschmidt_dadda */
+        4, /* i56 goldschmidt_dadda */
+        4, /* i63 goldschmidt_dadda */
+        4, /* i64 goldschmidt_dadda */
+        4, /* i80 goldschmidt_dadda */
+        4, /* i100 goldschmidt_dadda */
+        4, /* i112 goldschmidt_dadda */
+        4, /* i128 goldschmidt_dadda */
+        4, /* i200 goldschmidt_dadda */
     },
     { /* urem */
         0, /* i1 restoring_ripple */
@@ -867,25 +867,25 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         2, /* i15 radix4_lookahead */
         3, /* i16 radix8_lookahead */
         2, /* i17 radix4_lookahead */
-        3, /* i24 radix8_lookahead */
-        3, /* i26 radix8_lookahead */
-        3, /* i28 radix8_lookahead */
-        3, /* i29 radix8_lookahead */
-        3, /* i31 radix8_lookahead */
-        3, /* i32 radix8_lookahead */
-        3, /* i33 radix8_lookahead */
-        3, /* i40 radix8_lookahead */
-        3, /* i43 radix8_lookahead */
-        3, /* i48 radix8_lookahead */
-        3, /* i50 radix8_lookahead */
-        3, /* i56 radix8_lookahead */
-        3, /* i63 radix8_lookahead */
-        3, /* i64 radix8_lookahead */
-        3, /* i80 radix8_lookahead */
-        3, /* i100 radix8_lookahead */
-        3, /* i112 radix8_lookahead */
-        3, /* i128 radix8_lookahead */
-        3, /* i200 radix8_lookahead */
+        4, /* i24 goldschmidt_dadda */
+        4, /* i26 goldschmidt_dadda */
+        4, /* i28 goldschmidt_dadda */
+        4, /* i29 goldschmidt_dadda */
+        4, /* i31 goldschmidt_dadda */
+        4, /* i32 goldschmidt_dadda */
+        4, /* i33 goldschmidt_dadda */
+        4, /* i40 goldschmidt_dadda */
+        4, /* i43 goldschmidt_dadda */
+        4, /* i48 goldschmidt_dadda */
+        4, /* i50 goldschmidt_dadda */
+        4, /* i56 goldschmidt_dadda */
+        4, /* i63 goldschmidt_dadda */
+        4, /* i64 goldschmidt_dadda */
+        4, /* i80 goldschmidt_dadda */
+        4, /* i100 goldschmidt_dadda */
+        4, /* i112 goldschmidt_dadda */
+        4, /* i128 goldschmidt_dadda */
+        4, /* i200 goldschmidt_dadda */
     },
     { /* sdiv */
         0, /* i1 restoring_ripple */
@@ -902,24 +902,24 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         3, /* i16 radix8_lookahead */
         3, /* i17 radix8_lookahead */
         3, /* i24 radix8_lookahead */
-        3, /* i26 radix8_lookahead */
-        3, /* i28 radix8_lookahead */
-        3, /* i29 radix8_lookahead */
-        3, /* i31 radix8_lookahead */
-        3, /* i32 radix8_lookahead */
-        3, /* i33 radix8_lookahead */
-        3, /* i40 radix8_lookahead */
-        3, /* i43 radix8_lookahead */
-        3, /* i48 radix8_lookahead */
-        3, /* i50 radix8_lookahead */
-        3, /* i56 radix8_lookahead */
-        3, /* i63 radix8_lookahead */
-        3, /* i64 radix8_lookahead */
-        3, /* i80 radix8_lookahead */
-        3, /* i100 radix8_lookahead */
-        3, /* i112 radix8_lookahead */
-        3, /* i128 radix8_lookahead */
-        3, /* i200 radix8_lookahead */
+        4, /* i26 goldschmidt_dadda */
+        4, /* i28 goldschmidt_dadda */
+        4, /* i29 goldschmidt_dadda */
+        4, /* i31 goldschmidt_dadda */
+        4, /* i32 goldschmidt_dadda */
+        4, /* i33 goldschmidt_dadda */
+        4, /* i40 goldschmidt_dadda */
+        4, /* i43 goldschmidt_dadda */
+        4, /* i48 goldschmidt_dadda */
+        4, /* i50 goldschmidt_dadda */
+        4, /* i56 goldschmidt_dadda */
+        4, /* i63 goldschmidt_dadda */
+        4, /* i64 goldschmidt_dadda */
+        4, /* i80 goldschmidt_dadda */
+        4, /* i100 goldschmidt_dadda */
+        4, /* i112 goldschmidt_dadda */
+        4, /* i128 goldschmidt_dadda */
+        4, /* i200 goldschmidt_dadda */
     },
     { /* srem */
         0, /* i1 restoring_ripple */
@@ -935,25 +935,25 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         2, /* i15 radix4_lookahead */
         3, /* i16 radix8_lookahead */
         2, /* i17 radix4_lookahead */
-        3, /* i24 radix8_lookahead */
-        3, /* i26 radix8_lookahead */
-        3, /* i28 radix8_lookahead */
-        3, /* i29 radix8_lookahead */
-        3, /* i31 radix8_lookahead */
-        3, /* i32 radix8_lookahead */
-        3, /* i33 radix8_lookahead */
-        3, /* i40 radix8_lookahead */
-        3, /* i43 radix8_lookahead */
-        3, /* i48 radix8_lookahead */
-        3, /* i50 radix8_lookahead */
-        3, /* i56 radix8_lookahead */
-        3, /* i63 radix8_lookahead */
-        3, /* i64 radix8_lookahead */
-        3, /* i80 radix8_lookahead */
-        3, /* i100 radix8_lookahead */
-        3, /* i112 radix8_lookahead */
-        3, /* i128 radix8_lookahead */
-        3, /* i200 radix8_lookahead */
+        4, /* i24 goldschmidt_dadda */
+        4, /* i26 goldschmidt_dadda */
+        4, /* i28 goldschmidt_dadda */
+        4, /* i29 goldschmidt_dadda */
+        4, /* i31 goldschmidt_dadda */
+        4, /* i32 goldschmidt_dadda */
+        4, /* i33 goldschmidt_dadda */
+        4, /* i40 goldschmidt_dadda */
+        4, /* i43 goldschmidt_dadda */
+        4, /* i48 goldschmidt_dadda */
+        4, /* i50 goldschmidt_dadda */
+        4, /* i56 goldschmidt_dadda */
+        4, /* i63 goldschmidt_dadda */
+        4, /* i64 goldschmidt_dadda */
+        4, /* i80 goldschmidt_dadda */
+        4, /* i100 goldschmidt_dadda */
+        4, /* i112 goldschmidt_dadda */
+        4, /* i128 goldschmidt_dadda */
+        4, /* i200 goldschmidt_dadda */
     },
     { /* icmp_eq */
         0, /* i1 chain */

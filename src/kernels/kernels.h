@@ -139,7 +139,8 @@ CQ_K_SHIFT_DECL_(barrel_fold)
     void cq_k_##name##_ripple(int32_t o, const int32_t *args, uint32_t w); \
     void cq_k_##name##_lookahead(int32_t o, const int32_t *args, uint32_t w); \
     void cq_k_##name##_r4(int32_t o, const int32_t *args, uint32_t w); \
-    void cq_k_##name##_r8(int32_t o, const int32_t *args, uint32_t w);
+    void cq_k_##name##_r8(int32_t o, const int32_t *args, uint32_t w); \
+    void cq_k_##name##_recip(int32_t o, const int32_t *args, uint32_t w);   /* k = 0: Goldschmidt */
 CQ_DIV_OPS(CQ_K_DIV_DECL_)    /* div.c */
 
 /* ---- The adder (kmgy.10), for every integer circuit built on addition (mul, div, compare,

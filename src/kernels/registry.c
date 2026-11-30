@@ -88,7 +88,14 @@ SHIFT_CANDS_(fshr)
       "digit, its one-hot form selects R' - jb. Ours, after the textbook radix-2^k restoring division with all multiples " \
       "compared in parallel (cf. Parhami, Computer Arithmetic, 2nd ed., ch. 14; not read here)." }, \
     { "radix8_lookahead", cq_k_##name##_r8, NULL, DIV_SRC "Radix 8 as radix 4: three bits a trip, seven multiples (3b, 5b, " \
-      "7b by adders, the even ones shifted views)." }, };
+      "7b by adders, the even ones shifted views)." }, \
+    { "goldschmidt_dadda", cq_k_##name##_recip, NULL, "Division by convergence (R. E. Goldschmidt, Applications of " \
+      "division by convergence, MSc thesis, MIT, 1964; cf. Even, Seidel and Ferguson, A parametric error analysis of " \
+      "Goldschmidt's division algorithm, JCSS 70 (2005); neither read here), ours on the tape: b normalised by ctlz and " \
+      "a cq_select barrel (a shifted alike), seed 3 - 2d, E = (2d - 1)(1 - d) <= 1/8 squared k times beside the numerator " \
+      "chain A x0 (1 - E)(1 + E^2)... on the Dadda tree multiplier (kmgy.11), k least with 3 2^k >= W + 1, 6 guard bits; " \
+      "q~ within 1 of a / b, then P = q~ b and one adder level (carry-save r0 -+ b) picks q~ - 1, q~ or q~ + 1; " \
+      "signed forms by the same magnitude wrapper. Error bound in src/kernels/div.c." }, };
 CQ_DIV_OPS(DIV_CANDS_)
 /* An i200 call is ~10^6 gates; depth does not depend on the values (tests/test_tpl_div.c checks them). */
 #define DIV_OP_(name, what) [CQ_KOP_DIV_##name] = { #name, what, 2, 0, CANDS(div_##name), 0, 2 }
