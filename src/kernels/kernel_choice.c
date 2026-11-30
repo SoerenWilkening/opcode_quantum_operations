@@ -651,7 +651,7 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* shl */
         0, /* i1 barrel */
-        0, /* i3 barrel */
+        1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
         2, /* i6 barrel_fanout_fold */
@@ -685,7 +685,7 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* lshr */
         0, /* i1 barrel */
-        0, /* i3 barrel */
+        1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
         2, /* i6 barrel_fanout_fold */

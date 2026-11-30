@@ -814,42 +814,42 @@ o ^= a << (k mod W), k a W-bit rail (ABI §2.3, CR §2).
 | width | barrel | barrel_fanout | barrel_fanout_fold |
 |---|---|---|---|
 | i1 | **1 / 1 / 2** | 1 / 1 / 2 | 1 / 1 / 2 |
-| i3 | **34 / 83 / 28** | 34 / 95 / 34 | 36 / 121 / 49 |
-| i4 | 20 / 32 / 14 | **12 / 48 / 22** | 12 / 48 / 22 |
-| i5 | 90 / 223 / 63 | 78 / 265 / 84 | **62 / 389 / 137** |
-| i6 | 78 / 206 / 61 | 60 / 256 / 86 | **50 / 340 / 126** |
-| i7 | 97 / 241 / 70 | 71 / 297 / 98 | **61 / 451 / 163** |
-| i8 | 56 / 110 / 35 | **21 / 172 / 66** | 21 / 172 / 66 |
-| i10 | 180 / 536 / 142 | 126 / 664 / 206 | **78 / 1100 / 369** |
-| i13 | 245 / 795 / 197 | 163 / 957 / 278 | **95 / 1895 / 603** |
-| i14 | 204 / 620 / 168 | 113 / 792 / 254 | **77 / 1164 / 395** |
-| i15 | 201 / 599 / 160 | 101 / 779 / 250 | **81 / 1139 / 384** |
-| i16 | 140 / 314 / 84 | **29 / 502 / 178** | 29 / 502 / 178 |
-| i17 | 354 / 1223 / 291 | 222 / 1517 / 438 | **106 / 6095 / 1898** |
-| i24 | 318 / 960 / 243 | 116 / 1366 / 446 | **86 / 2592 / 856** |
-| i26 | 424 / 1436 / 338 | 193 / 1870 / 555 | **129 / 3368 / 1049** |
-| i28 | 376 / 1152 / 293 | 123 / 1614 / 524 | **95 / 2850 / 928** |
-| i29 | 455 / 1787 / 405 | 191 / 2261 / 642 | **121 / 6007 / 1827** |
-| i31 | 397 / 1217 / 304 | 111 / 1713 / 552 | **105 / 3139 / 1013** |
-| i32 | 336 / 818 / 197 | **37 / 1324 / 450** | 37 / 1324 / 450 |
-| i33 | 596 / 2261 / 511 | 258 / 2973 / 867 | **136 / 27077 / 8227** |
-| i40 | 592 / 2004 / 480 | 170 / 2856 / 906 | **108 / 8284 / 2607** |
-| i43 | 714 / 2931 / 650 | 256 / 3843 / 1106 | **156 / 7973 / 2426** |
-| i48 | 670 / 2234 / 541 | 152 / 3246 / 1047 | **106 / 6908 / 2205** |
-| i50 | 788 / 3114 / 691 | 229 / 4162 / 1215 | **157 / 7264 / 2225** |
-| i56 | 784 / 2532 / 601 | 147 / 3688 / 1179 | **115 / 7044 / 2240** |
-| i63 | 867 / 2801 / 658 | 139 / 4061 / 1288 | **125 / 7027 / 2234** |
-| i64 | 788 / 2018 / 454 | **45 / 3290 / 1090** | 45 / 3290 / 1090 |
-| i80 | 1242 / 4432 / 1014 | 216 / 6466 / 2031 | **122 / 19798 / 6165** |
-| i100 | 1592 / 6640 / 1424 | 251 / 9146 / 2677 | **169 / 14316 / 4404** |
-| i112 | 1700 / 5696 / 1296 | 179 / 8466 / 2681 | **131 / 16890 / 5288** |
-| i128 | 1816 / 4802 / 1031 | **53 / 7864 / 2562** | 53 / 7864 / 2562 |
-| i200 | 3410 / 14328 / 3001 | 301 / 20152 / 5913 | **181 / 23712 / 7355** |
+| i3 | 34 / 83 / 28 | **32 / 91 / 32** | 34 / 117 / 47 |
+| i4 | 20 / 32 / 14 | **11 / 44 / 20** | 11 / 44 / 20 |
+| i5 | 90 / 223 / 63 | 76 / 247 / 75 | **60 / 371 / 128** |
+| i6 | 78 / 206 / 61 | 58 / 236 / 76 | **48 / 320 / 116** |
+| i7 | 97 / 241 / 70 | 69 / 277 / 88 | **59 / 431 / 153** |
+| i8 | 56 / 110 / 35 | **19 / 152 / 56** | 19 / 152 / 56 |
+| i10 | 180 / 536 / 142 | 124 / 608 / 178 | **76 / 1044 / 341** |
+| i13 | 245 / 795 / 197 | 161 / 891 / 245 | **93 / 1829 / 570** |
+| i14 | 204 / 620 / 168 | 111 / 724 / 220 | **75 / 1096 / 361** |
+| i15 | 201 / 599 / 160 | 99 / 711 / 216 | **79 / 1071 / 350** |
+| i16 | 140 / 314 / 84 | **27 / 434 / 144** | 27 / 434 / 144 |
+| i17 | 354 / 1223 / 291 | 220 / 1383 / 371 | **104 / 5961 / 1831** |
+| i24 | 318 / 960 / 243 | 114 / 1190 / 358 | **84 / 2416 / 768** |
+| i26 | 424 / 1436 / 338 | 191 / 1686 / 463 | **127 / 3184 / 957** |
+| i28 | 376 / 1152 / 293 | 121 / 1422 / 428 | **93 / 2658 / 832** |
+| i29 | 455 / 1787 / 405 | 189 / 2067 / 545 | **119 / 5813 / 1730** |
+| i31 | 397 / 1217 / 304 | 109 / 1517 / 454 | **103 / 2943 / 915** |
+| i32 | 336 / 818 / 197 | **35 / 1128 / 352** | 35 / 1128 / 352 |
+| i33 | 596 / 2261 / 511 | 256 / 2645 / 703 | **134 / 26749 / 8063** |
+| i40 | 592 / 2004 / 480 | 168 / 2472 / 714 | **106 / 7900 / 2415** |
+| i43 | 714 / 2931 / 650 | 254 / 3435 / 902 | **154 / 7565 / 2222** |
+| i48 | 670 / 2234 / 541 | 150 / 2798 / 823 | **104 / 6460 / 1981** |
+| i50 | 788 / 3114 / 691 | 227 / 3702 / 985 | **155 / 6804 / 1995** |
+| i56 | 784 / 2532 / 601 | 145 / 3192 / 931 | **113 / 6548 / 1992** |
+| i63 | 867 / 2801 / 658 | 137 / 3545 / 1030 | **123 / 6511 / 1976** |
+| i64 | 788 / 2018 / 454 | **43 / 2774 / 832** | 43 / 2774 / 832 |
+| i80 | 1242 / 4432 / 1014 | 214 / 5538 / 1567 | **120 / 18870 / 5701** |
+| i100 | 1592 / 6640 / 1424 | 249 / 8026 / 2117 | **167 / 13196 / 3844** |
+| i112 | 1700 / 5696 / 1296 | 177 / 7250 / 2073 | **129 / 15674 / 4680** |
+| i128 | 1816 / 4802 / 1031 | **51 / 6580 / 1920** | 51 / 6580 / 1920 |
+| i200 | 3410 / 14328 / 3001 | 299 / 17512 / 4593 | **179 / 21072 / 6035** |
 
 Sources:
 
 - barrel: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit drives its muxes directly.
-- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
+- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux (up to the last with an input that is not a classical zero) by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
 - barrel_fanout_fold: As barrel_fanout, with another r = k mod W at a W that is no power of two (kmgy.32, ours): W = V 2^t, V odd, r keeps the low t bits of k and r >> t = (k >> t) mod V; a bit of weight 2^b moves to 2^(b mod P) (2^P = 1 mod V) or the 1-bits of 2^b mod V, a Wallace tree to two rows, the rows fold again while the bound shrinks, one lookahead add (cq_adder), then s - qV for every q at once (lookahead subtractions) and a one-hot select on the flags [s >= qV].
 
 ## lshr
@@ -859,42 +859,42 @@ o ^= a >> (k mod W), logical (ABI §2.3, CR §2).
 | width | barrel | barrel_fanout | barrel_fanout_fold |
 |---|---|---|---|
 | i1 | **1 / 1 / 2** | 1 / 1 / 2 | 1 / 1 / 2 |
-| i3 | **34 / 83 / 28** | 34 / 95 / 34 | 36 / 121 / 49 |
-| i4 | 20 / 32 / 14 | **12 / 48 / 22** | 12 / 48 / 22 |
-| i5 | 90 / 223 / 63 | 78 / 265 / 84 | **62 / 389 / 137** |
-| i6 | 78 / 206 / 61 | 60 / 256 / 86 | **50 / 340 / 126** |
-| i7 | 97 / 241 / 70 | 71 / 297 / 98 | **61 / 451 / 163** |
-| i8 | 56 / 110 / 35 | **21 / 172 / 66** | 21 / 172 / 66 |
-| i10 | 180 / 536 / 142 | 126 / 664 / 206 | **78 / 1100 / 369** |
-| i13 | 245 / 795 / 197 | 163 / 957 / 278 | **95 / 1895 / 603** |
-| i14 | 204 / 620 / 168 | 113 / 792 / 254 | **77 / 1164 / 395** |
-| i15 | 201 / 599 / 160 | 101 / 779 / 250 | **81 / 1139 / 384** |
-| i16 | 140 / 314 / 84 | **29 / 502 / 178** | 29 / 502 / 178 |
-| i17 | 354 / 1223 / 291 | 222 / 1517 / 438 | **106 / 6095 / 1898** |
-| i24 | 318 / 960 / 243 | 116 / 1366 / 446 | **86 / 2592 / 856** |
-| i26 | 424 / 1436 / 338 | 193 / 1870 / 555 | **129 / 3368 / 1049** |
-| i28 | 376 / 1152 / 293 | 123 / 1614 / 524 | **95 / 2850 / 928** |
-| i29 | 455 / 1787 / 405 | 191 / 2261 / 642 | **121 / 6007 / 1827** |
-| i31 | 397 / 1217 / 304 | 111 / 1713 / 552 | **105 / 3139 / 1013** |
-| i32 | 336 / 818 / 197 | **37 / 1324 / 450** | 37 / 1324 / 450 |
-| i33 | 596 / 2261 / 511 | 258 / 2973 / 867 | **136 / 27077 / 8227** |
-| i40 | 592 / 2004 / 480 | 170 / 2856 / 906 | **108 / 8284 / 2607** |
-| i43 | 714 / 2931 / 650 | 256 / 3843 / 1106 | **156 / 7973 / 2426** |
-| i48 | 670 / 2234 / 541 | 152 / 3246 / 1047 | **106 / 6908 / 2205** |
-| i50 | 788 / 3114 / 691 | 229 / 4162 / 1215 | **157 / 7264 / 2225** |
-| i56 | 784 / 2532 / 601 | 147 / 3688 / 1179 | **115 / 7044 / 2240** |
-| i63 | 867 / 2801 / 658 | 139 / 4061 / 1288 | **125 / 7027 / 2234** |
-| i64 | 788 / 2018 / 454 | **45 / 3290 / 1090** | 45 / 3290 / 1090 |
-| i80 | 1242 / 4432 / 1014 | 216 / 6466 / 2031 | **122 / 19798 / 6165** |
-| i100 | 1592 / 6640 / 1424 | 251 / 9146 / 2677 | **169 / 14316 / 4404** |
-| i112 | 1700 / 5696 / 1296 | 179 / 8466 / 2681 | **131 / 16890 / 5288** |
-| i128 | 1816 / 4802 / 1031 | **53 / 7864 / 2562** | 53 / 7864 / 2562 |
-| i200 | 3410 / 14328 / 3001 | 301 / 20152 / 5913 | **181 / 23712 / 7355** |
+| i3 | 34 / 83 / 28 | **32 / 91 / 32** | 34 / 117 / 47 |
+| i4 | 20 / 32 / 14 | **11 / 44 / 20** | 11 / 44 / 20 |
+| i5 | 90 / 223 / 63 | 76 / 247 / 75 | **60 / 371 / 128** |
+| i6 | 78 / 206 / 61 | 58 / 236 / 76 | **48 / 320 / 116** |
+| i7 | 97 / 241 / 70 | 69 / 277 / 88 | **59 / 431 / 153** |
+| i8 | 56 / 110 / 35 | **19 / 152 / 56** | 19 / 152 / 56 |
+| i10 | 180 / 536 / 142 | 124 / 608 / 178 | **76 / 1044 / 341** |
+| i13 | 245 / 795 / 197 | 161 / 891 / 245 | **93 / 1829 / 570** |
+| i14 | 204 / 620 / 168 | 111 / 724 / 220 | **75 / 1096 / 361** |
+| i15 | 201 / 599 / 160 | 99 / 711 / 216 | **79 / 1071 / 350** |
+| i16 | 140 / 314 / 84 | **27 / 434 / 144** | 27 / 434 / 144 |
+| i17 | 354 / 1223 / 291 | 220 / 1383 / 371 | **104 / 5961 / 1831** |
+| i24 | 318 / 960 / 243 | 114 / 1190 / 358 | **84 / 2416 / 768** |
+| i26 | 424 / 1436 / 338 | 191 / 1686 / 463 | **127 / 3184 / 957** |
+| i28 | 376 / 1152 / 293 | 121 / 1422 / 428 | **93 / 2658 / 832** |
+| i29 | 455 / 1787 / 405 | 189 / 2067 / 545 | **119 / 5813 / 1730** |
+| i31 | 397 / 1217 / 304 | 109 / 1517 / 454 | **103 / 2943 / 915** |
+| i32 | 336 / 818 / 197 | **35 / 1128 / 352** | 35 / 1128 / 352 |
+| i33 | 596 / 2261 / 511 | 256 / 2645 / 703 | **134 / 26749 / 8063** |
+| i40 | 592 / 2004 / 480 | 168 / 2472 / 714 | **106 / 7900 / 2415** |
+| i43 | 714 / 2931 / 650 | 254 / 3435 / 902 | **154 / 7565 / 2222** |
+| i48 | 670 / 2234 / 541 | 150 / 2798 / 823 | **104 / 6460 / 1981** |
+| i50 | 788 / 3114 / 691 | 227 / 3702 / 985 | **155 / 6804 / 1995** |
+| i56 | 784 / 2532 / 601 | 145 / 3192 / 931 | **113 / 6548 / 1992** |
+| i63 | 867 / 2801 / 658 | 137 / 3545 / 1030 | **123 / 6511 / 1976** |
+| i64 | 788 / 2018 / 454 | **43 / 2774 / 832** | 43 / 2774 / 832 |
+| i80 | 1242 / 4432 / 1014 | 214 / 5538 / 1567 | **120 / 18870 / 5701** |
+| i100 | 1592 / 6640 / 1424 | 249 / 8026 / 2117 | **167 / 13196 / 3844** |
+| i112 | 1700 / 5696 / 1296 | 177 / 7250 / 2073 | **129 / 15674 / 4680** |
+| i128 | 1816 / 4802 / 1031 | **51 / 6580 / 1920** | 51 / 6580 / 1920 |
+| i200 | 3410 / 14328 / 3001 | 299 / 17512 / 4593 | **179 / 21072 / 6035** |
 
 Sources:
 
 - barrel: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit drives its muxes directly.
-- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
+- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux (up to the last with an input that is not a classical zero) by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
 - barrel_fanout_fold: As barrel_fanout, with another r = k mod W at a W that is no power of two (kmgy.32, ours): W = V 2^t, V odd, r keeps the low t bits of k and r >> t = (k >> t) mod V; a bit of weight 2^b moves to 2^(b mod P) (2^P = 1 mod V) or the 1-bits of 2^b mod V, a Wallace tree to two rows, the rows fold again while the bound shrinks, one lookahead add (cq_adder), then s - qV for every q at once (lookahead subtractions) and a one-hot select on the flags [s >= qV].
 
 ## ashr
@@ -939,7 +939,7 @@ o ^= a >> (k mod W), arithmetic (ABI §2.3, CR §2).
 Sources:
 
 - barrel: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit drives its muxes directly.
-- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
+- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux (up to the last with an input that is not a classical zero) by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
 - barrel_fanout_fold: As barrel_fanout, with another r = k mod W at a W that is no power of two (kmgy.32, ours): W = V 2^t, V odd, r keeps the low t bits of k and r >> t = (k >> t) mod V; a bit of weight 2^b moves to 2^(b mod P) (2^P = 1 mod V) or the 1-bits of 2^b mod V, a Wallace tree to two rows, the rows fold again while the bound shrinks, one lookahead add (cq_adder), then s - qV for every q at once (lookahead subtractions) and a one-hot select on the flags [s >= qV].
 
 ## fshl
@@ -984,7 +984,7 @@ o ^= the high W bits of (a:b) << (k mod W) (ABI §2.3, CR §2).
 Sources:
 
 - barrel: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit drives its muxes directly.
-- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
+- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux (up to the last with an input that is not a classical zero) by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
 - barrel_fanout_fold: As barrel_fanout, with another r = k mod W at a W that is no power of two (kmgy.32, ours): W = V 2^t, V odd, r keeps the low t bits of k and r >> t = (k >> t) mod V; a bit of weight 2^b moves to 2^(b mod P) (2^P = 1 mod V) or the 1-bits of 2^b mod V, a Wallace tree to two rows, the rows fold again while the bound shrinks, one lookahead add (cq_adder), then s - qV for every q at once (lookahead subtractions) and a one-hot select on the flags [s >= qV].
 
 ## fshr
@@ -1029,7 +1029,7 @@ o ^= the low W bits of (a:b) >> (k mod W) (ABI §2.3, CR §2).
 Sources:
 
 - barrel: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit drives its muxes directly.
-- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
+- barrel_fanout: Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, a ripple add, conditional subtractions of W 2^t); barrel of ceil(log2 W) out-of-place mux stages over r, the last onto o, the rest undone in reverse (Bennett). Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). Each stage's control bit first copied to one bit per mux (up to the last with an input that is not a classical zero) by a CX doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign.
 - barrel_fanout_fold: As barrel_fanout, with another r = k mod W at a W that is no power of two (kmgy.32, ours): W = V 2^t, V odd, r keeps the low t bits of k and r >> t = (k >> t) mod V; a bit of weight 2^b moves to 2^(b mod P) (2^P = 1 mod V) or the 1-bits of 2^b mod V, a Wallace tree to two rows, the rows fold again while the bound shrinks, one lookahead add (cq_adder), then s - qV for every q at once (lookahead subtractions) and a one-hot select on the flags [s >= qV].
 
 ## udiv
