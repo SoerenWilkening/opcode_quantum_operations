@@ -60,7 +60,7 @@ static const cq_kernel xor_[] = { { "cx_cx", cq_k_xor, NULL, BITWISE_SRC("CX(a_i
     "Barrel shifter as BACKEND_ABI §2.3 (BJ lower_var_shl!/lower_var_lshr!/lower_var_ashr!, not read here). "
 #define SHIFT_CANDS_(op) static const cq_kernel op##_[] = { \
     { "barrel", cq_k_##op##_barrel, NULL, SHIFT_SRC "Each stage's control bit drives its muxes directly." }, \
-    { "barrel_fanout", cq_k_##op##_barrel_fan, NULL, SHIFT_SRC "Each stage's control bit first copied to one bit per mux by a CX " \
+    { "barrel_fanout", cq_k_##op##_barrel_fan, NULL, SHIFT_SRC "Each stage's control bit first copied to one bit per mux (up to the last with an input that is not a classical zero) by a CX " \
       "doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign." }, \
     { "barrel_fanout_fold", cq_k_##op##_barrel_fold, NULL, "As barrel_fanout, with another r = k mod W at a W that is no power " \
       "of two (kmgy.32, ours): W = V 2^t, V odd, r keeps the low t bits of k and r >> t = (k >> t) mod V; a bit of weight 2^b " \

@@ -191,6 +191,25 @@ static void cost_lit(const sym *s, hx_val lit, int lit_slot, uint32_t max_depth)
     assert(cq_pool_live() == base);
 }
 
+/* A nonzero literal value shifted by a forced-quantum amount: the barrel's control copies must reach the
+ * muxes that read a classical 1 too (a shared control would serialise them: depth ~150-280 at i64). */
+static void cost_lit_value(const sym *s, uint32_t max_depth) {
+    cq_replay_reset();
+    int32_t h[2] = { 0 };
+    hx_val v[2] = { hx_ones(s->w), { { 37 } } };
+    h[1] = hx_to_rail(zero, s->w);
+    cq_bit *b = cq_rail_bits(h[1]);
+    for (uint32_t i = 0; i < s->w; i++) { cq_get_qubit(&b[i]); cq_replay_set_bit(b[i].q, bit(v[1], i)); }
+    uint32_t r = s->fwd(h, v);
+    if (cq_replay_depth() > max_depth) {
+        fprintf(stderr, "%s: literal value, quantum amount: depth %u > %u\n", s->name, cq_replay_depth(), max_depth);
+        abort();
+    }
+    s->unc(r, h, v);
+    cq_rail_free((int32_t)r);
+    cq_rail_free(h[1]);
+}
+
 /* kmgy.32: the two k mod W reductions agree. One harness op runs both candidates onto o, so o ^=
  * f_old ^ f_new must leave o as it was. */
 static const cq_kernel *cand_old, *cand_new;
@@ -256,6 +275,7 @@ int main(int argc, char **argv) {
             uint32_t d = strstr(s->name, "ashr") ? 2 * 8 + 1 : strstr(s->name, "xor") ? 2 : 1;
             for (uint64_t k = 0; k < 3; k++) cost_lit(s, hx_mask((hx_val){ { k * (s->w / 2 + 1) } }, s->w), s->nargs - 1, d);
         }
+        if (is_shift(s) && s->nargs == 2 && s->lits == 1 && s->w == 64) cost_lit_value(s, 60);   /* shipped: 43 */
         printf("%s[_unc]: ok\n", s->name);
     }
     check_reductions();   /* last: its wide circuits mint many qubits, and clean() scans them all */
