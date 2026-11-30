@@ -51,8 +51,10 @@ static void suffix_and(cq_tape *t, const cq_bit *v, uint32_t len, const cq_bit *
     for (uint32_t m = 0; m < len; m++) z[m] = &v[m];
     z[len] = &one;
     for (uint32_t d = 1; d < len; d *= 2) {
-        for (uint32_t par = 0; par < 2; par++)   /* blocks of d alternately: in one pass z[m] and z[m+d] would chain */
-            for (uint32_t m = 1; m < len; m++) if (((m - 1) / d & 1) == par) y[m] = m + d < len ? and_(t, z[m], z[m + d]) : z[m];
+        /* Blocks of d alternately: in one pass z[m] and z[m+d] would chain. Up to len 7 one pass: the chain
+         * is at most 5, and bits arriving low first (radix 4 at i5) flow through it, where the blocks wait. */
+        for (uint32_t par = 0; par < 2; par++)
+            for (uint32_t m = 1; m < len; m++) if (len <= 7 ? !par : ((m - 1) / d & 1) == par) y[m] = m + d < len ? and_(t, z[m], z[m + d]) : z[m];
         for (uint32_t m = 1; m < len; m++) z[m] = y[m];
     }
     free(y);

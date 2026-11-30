@@ -892,7 +892,7 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         0, /* i3 restoring_ripple */
         0, /* i4 restoring_ripple */
         2, /* i5 radix4_lookahead */
-        1, /* i6 restoring_lookahead */
+        2, /* i6 radix4_lookahead */
         2, /* i7 radix4_lookahead */
         3, /* i8 radix8_lookahead */
         3, /* i10 radix8_lookahead */
@@ -926,7 +926,7 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         2, /* i3 radix4_lookahead */
         0, /* i4 restoring_ripple */
         2, /* i5 radix4_lookahead */
-        1, /* i6 restoring_lookahead */
+        2, /* i6 radix4_lookahead */
         2, /* i7 radix4_lookahead */
         2, /* i8 radix4_lookahead */
         3, /* i10 radix8_lookahead */
