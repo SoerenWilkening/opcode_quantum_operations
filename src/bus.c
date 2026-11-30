@@ -43,13 +43,28 @@ static cell *find(uint64_t a, int insert) {
     }
 }
 
+/* While frozen (cq_host_freeze: one quantum-address access, src/qram.c: nothing writes host memory meanwhile) host
+ * bytes come from a copy of their 4 KiB block: one kernel read per block the access reaches, not one per
+ * cell. Protection is per page, a multiple of 4 KiB, so a block that fails to read has no readable byte. */
+static int      frozen;
+static uint8_t  blk[4096];
+static uint64_t blk_a = 1;   /* the block held (1: none) */
+static int      blk_ok;
+static int host_read(uint64_t a, uint8_t *v, uint32_t n) {
+    if (!frozen || (a & 4095) + n > 4096) return cq_host_read(a, v, n);
+    if (blk_a != (a & ~4095ull)) { blk_a = a & ~4095ull; blk_ok = cq_host_read(blk_a, blk, 4096); }
+    if (blk_ok) memcpy(v, &blk[a & 4095], n);
+    return blk_ok;
+}
+void cq_host_freeze(int on) { frozen = on; blk_a = 1; }
+
 /* host: the host byte if already read, or NULL to read it now. */
 static int cell_bits(uint64_t a, cq_bit b[8], const uint8_t *host) {
     cell *e = find(a, 0);
     if (e && e->quantum) { memcpy(b, e->b, sizeof e->b); return 1; }
     uint8_t v = 0;
     if (host) v = *host;
-    else if (!cq_host_read(a, &v, 1)) v = 0;
+    else if (!host_read(a, &v, 1)) v = 0;
     for (int i = 0; i < 8; i++) b[i] = cq_bit_const((v >> i) & 1);
     return 0;
 }
@@ -72,6 +87,7 @@ void cq_cell_write(uint64_t a, const cq_bit b[8], int quantum) {
     for (int i = 0; i < 8; i++)
         if (cq_bit_is_q(b[i])) quantum = 1; else v |= (uint8_t)(b[i].kind << i);
     if (!quantum && cq_host_write(a, v)) {
+        blk_a = 1;   /* a host byte changed: the block copy is stale */
         cell *e = find(a, 0);
         if (e) e->quantum = 0;
         return;
@@ -94,7 +110,7 @@ int cq_cell_kind(uint64_t a, cq_note *t, cq_word *m) {
     if (!m->have || m->a != (a & ~7ull)) {
         uint64_t v = 0;   /* little-endian host, as the bus is (x86-64) */
         m->a = a & ~7ull; m->have = 1;
-        if (!cq_host_read(m->a, (uint8_t *)&v, 8)) v = 0;
+        if (!host_read(m->a, (uint8_t *)&v, 8)) v = 0;
         m->t = cq_note_value(v);
         if (m->t.n < 0) m->t.n = 0;   /* a value in no object: data */
     }
