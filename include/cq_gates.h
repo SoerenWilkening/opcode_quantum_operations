@@ -22,4 +22,8 @@ void cq_gates_op_end(void);
  * qubit[i] is bit i's qubit, or CQ_GATES_NO_QUBIT for a classical bit. width 0: freed. */
 void cq_gates_rail(uint32_t handle, uint32_t width, const uint32_t *qubit);
 
+/* Optional, weak do-nothing default as above: a hint that qubit q is in a gate soon, for a backend whose
+ * per-qubit state is too large for the cache (src/gates_count.c prefetches it). Never changes anything. */
+void cq_gates_soon(uint32_t q);
+
 #endif

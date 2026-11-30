@@ -2,8 +2,8 @@
  * the access and reports a bad address as an error: no signal handler (process-global, not
  * thread- or library-friendly), no probe-then-touch race, and nothing ASan instruments, so a
  * bus access may read any readable byte, redzones included, as the ABI asks.
- * shortcut: one system call per access read and per byte written, no caching of mappings;
- * cache the region if bus traffic ever dominates. */
+ * shortcut: one system call per read and per byte written, no caching of mappings. A quantum-address
+ * access reads a 4 KiB block per call instead (src/bus.c, cq_host_freeze); cache more if bus traffic dominates. */
 #if defined(__linux__)
 #define _GNU_SOURCE
 #endif

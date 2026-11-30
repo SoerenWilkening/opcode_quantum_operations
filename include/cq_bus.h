@@ -12,6 +12,9 @@
  * written, or 0 if a is not writable. */
 int cq_host_read(uint64_t a, uint8_t *v, uint32_t n);
 int cq_host_write(uint64_t a, uint8_t v);
+/* on: until the matching off the caller lets nothing but cq_cell_write change host memory, so the cell
+ * reads may take host bytes a 4 KiB block per kernel call (src/bus.c). Results are the same either way. */
+void cq_host_freeze(int on);
 
 /* Cell a's 8 bits, bit i = bit i of the byte. QUANTUM: the overlay's bits (returns 1).
  * HOST: the host byte read now, 0 if unreadable (returns 0). The bits are a copy: a caller

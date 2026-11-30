@@ -207,6 +207,7 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
         free(la);
         return;
     }
+    cq_host_freeze(1);   /* off at the end of this function, its only exit from here on */
     cq_tape A = { 0 };
     qram r = { N, S, op == CQ_BUS_STORE ? 8 * S : w, NULL, NULL, NULL, &A };
     for (int j = 0; j < m; j++) if (ob[j].keep) tree += ob[j].cnt;   /* decode fills cnt flags before the keep are picked */
@@ -334,6 +335,7 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
         }
     }
     cq_tape_undo(&A);   /* PLANE and DECODE reversed; every ancilla back to the pool */
+    cq_host_freeze(0);
     if (toh) cq_note_set((int32_t)hh, &hn);
     if (dh) cq_content_set((int32_t)hh, &cu);
     free(X); free(n); free(r.G); free(r.cell); free(r.at); free(rs);

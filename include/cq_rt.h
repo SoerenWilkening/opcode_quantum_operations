@@ -26,6 +26,7 @@ static inline cq_bit cq_bit_const(int v)   { return (cq_bit){ (uint8_t)(v ? CQ_B
 static inline int    cq_bit_is_q(cq_bit b) { return b.kind == CQ_BIT_Q; }
 
 /* ---- The pool: LIFO free list over indices 0, 1, 2, ... Every free index is |0>. */
+void     cq_soon(const cq_bit *b);      /* a hint: b (NULL: none) is in a gate soon (src/emit.c) */
 uint32_t cq_pool_take(void);
 void     cq_pool_give(uint32_t q);      /* caller guarantees q is back in |0> */
 uint32_t cq_pool_live(void);            /* indices currently taken */
