@@ -168,7 +168,8 @@ static const cq_bit *udivrem(int kind, uint32_t k, cq_tape *t, const cq_bit *a, 
  * where it saves a squaring. Then 1/d = x0 (1 - E)(1 + E^2)(1 + E^4)... and k factors give exactly
  * (1 - E^(2^k)) / d, k least with p 2^k >= W + 1. E^(2^i) by repeated squaring (one product level each)
  * and the numerator chain M_0 = A x0 / 2^W, M_(i+1) = M_i f_i (f_0 = 1 - E, f_i = 1 + E^(2^i)) run side
- * by side, M_k ~ Q = a / b after k + 1 product levels; q~ = floor(M_k), P = q~ b, one adder level decides.
+ * by side, M_k ~ Q = a / b after k + 1 product levels; q~ = floor(M_k), P = q~ b, one adder level decides
+ * between q~ and q~ + 1.
  * Fixed point: E and S_i ~ E^(2^i) with F = W + g fraction bits (eps = 2^-F), M with g, g = RG = 6, every
  * floor exact (cq_mul forms the columns below its window). E_c = E - [0, eps) (the product's fraction
  * bits, two's complement); f_0 = 1 + ~E_c = 1 - E_c - eps, relative error in (-(8/7) eps, 0]; S_1 =
@@ -176,11 +177,13 @@ static const cq_bit *udivrem(int kind, uint32_t k, cq_tape *t, const cq_bit *a, 
  * Bound: |M_k - Q| < Q |E|^(2^k) + Q (8/7 + 2 (k-1)) eps (factor errors; Q < 2^W, so 2^-g units) + (k+1)
  * (9/8)(33/32)^(k-1) 2^-g (the k + 1 floors scaled by the later factors). Q |E|^(2^k) < 2^W 2^-(p 2^k)
  * (1 + 2^-(W+g-6))^(2^k) < 0.52, and for k <= 7 (W <= 383) the 2^-g terms are < 24 / 64 < 0.38: |M_k - Q|
- * < 1, so q~ = floor(M_k) is q - 1, q or q + 1, and q~ < 2^W (M_k - Q < 0.2). Then P = q~ b < 2^(W+1),
- * r0 = a - P is in [-b, 2b): on W + 2 bits, r0 < 0 means q - 1 (r = r0 + b), r0 - b >= 0 means q + 1
- * (r = r0 - b), at most one correction, exact. b = 0: B's top bit is 0 (z = ~B[W-1]); P = 0, r0 = a >= 0,
- * the + 1 flag is masked by ~z, urem gives a and udiv the all-ones by a z term. r0 - b and r0 + b come
- * from carry-save sums of a, ~P and ~b or b, so they take one adder level after P, beside r0's. */
+ * < 1, so q~ >= q - 1. One-sided above: every floor and f_0 <= 1 - E only lower M; the one step up is
+ * S_1 = floor(E_c^2) > E^2 when E < 0, by < eps (2|E| + eps) < 0.13 eps, and squaring shrinks it. So
+ * M_k <= Q (1 - E^(2^k)) (1 + 0.14 eps) < Q + 1/b <= q + 1 (Q eps < 2^-g / b; Q's fraction is at most
+ * 1 - 1/b): q~ is q - 1 or q. Then P = q~ b <= a and r0 = a - P in [0, 2b) on W bits; r0 - b >= 0 (on
+ * W + 1 bits, as |r0 - b| < 2^W) means q~ + 1 (r = r0 - b), else q~ (r = r0). b = 0: B's top bit is 0
+ * (z = ~B[W-1]); P = 0, r0 = a, the flag is masked by ~z, urem gives a and udiv the all-ones by a z term.
+ * r0 - b is a carry-save sum of a, ~P and ~b, so it takes one adder level after P, beside r0's. */
 #define RG 6
 
 /* The n bits p as contiguous bits: p[0] itself when they already are, else a CX copy. */
@@ -253,7 +256,7 @@ static const cq_bit *shl_hot(cq_tape *t, const cq_bit *x, uint32_t nx, const cq_
 static const cq_bit *recip(cq_tape *t, const cq_bit *a, const cq_bit *b, uint32_t w, int rem) {
     /* The seed: x0 = 3 - 2d (|E| <= 1/8, p = 3 bits) or 15/16 of it (|E| <= 1/16 + tiny, p = 4, one adder
      * more), whichever needs fewer squarings: k least with p 2^k >= W + 1. */
-    uint32_t k3 = 1, k = 1, na = 2 * w - 1, F = w + RG, nm = w + 1 + RG, n2 = w + 2;
+    uint32_t k3 = 1, k = 1, na = 2 * w - 1, F = w + RG, nm = w + 1 + RG, n2 = w + 1;
     while ((3u << k3) < w + 1) k3++;
     while ((4u << k) < w + 1) k++;
     uint32_t pb = k < k3 ? 4 : 3;
@@ -288,34 +291,23 @@ static const cq_bit *recip(cq_tape *t, const cq_bit *a, const cq_bit *b, uint32_
         cq_tape_x(t, &f[F]);                            /* f_i = 1 + S_i */
     }
     const cq_bit *q = M + RG;                           /* q~ = floor(M_k), w bits */
-    /* r0 = a - P, rm = a - P - b, rp = a - P + b on n2 bits; the flags r0 < 0 and rm >= 0 (b != 0). */
-    uint32_t np = w + 1 < 2 * w ? w + 1 : 2 * w;
-    const cq_bit *P = mulw(t, q, w, b, w, 0, 0, np, p);
-    cq_bit *a2 = copy_(t, a, w, n2, 0), *bz = copy_(t, b, w, n2, rem ? 0 : 1), *nP = copy_(t, P, np, n2, 1), *s, *c;
-    const cq_bit *r0 = cq_adder(cq_adder_kind(n2), t, a2, nP, 0, &one, n2, CQ_ADD_SUM).s, *rp = NULL;
-    if (rem) {                                          /* bz is b: rp = s + c */
-        csa(t, nP, a2, bz, n2, &s, &c);
-        rp = cq_adder(cq_adder_kind(n2), t, s, c, 0, NULL, n2, CQ_ADD_SUM).s;
-        bz = copy_(t, b, w, n2, 1);
-    }
-    csa(t, nP, a2, bz, n2, &s, &c);                     /* bz is ~b: rm = s + c + 1 */
+    /* P = q~ b <= a and r0 = a - P on w bits; rm = r0 - b in [-b, b) on n2 = w + 1, the flag rm >= 0 (b != 0). */
+    const cq_bit *P = mulw(t, q, w, b, w, 0, 0, w, p);
+    cq_bit *a2 = copy_(t, a, w, n2, 0), *bz = copy_(t, b, w, n2, 1), *nP = copy_(t, P, w, n2, 1), *s, *c;
+    const cq_bit *r0 = rem ? cq_adder(cq_adder_kind(w), t, a2, nP, 0, &one, w, CQ_ADD_SUM).s : NULL;
+    csa(t, nP, a2, bz, n2, &s, &c);                     /* rm = s + c + 1 */
     const cq_bit *rm = cq_adder(cq_adder_kind(n2), t, s, c, 0, &one, n2, CQ_ADD_SUM).s;
-    const cq_bit *neg = &r0[n2 - 1], *pos = andnot_(t, &B[w - 1], &rm[n2 - 1]);
-    /* The result: v0 ^ [neg] (v0 ^ xm) ^ [pos] (v0 ^ xp), and for udiv ^ [b = 0] ~q~. */
-    const cq_bit *v0 = rem ? r0 : q, *xm = rp, *xp = rm;
-    if (!rem) {
-        xm = cq_adder(cq_adder_kind(w), t, q, zeros, 1, NULL, w, CQ_ADD_SUM).s;   /* q~ - 1 */
-        xp = cq_adder(cq_adder_kind(w), t, q, zeros, 0, &one, w, CQ_ADD_SUM).s;   /* q~ + 1 */
-    }
-    cq_bit *dm = copy_(t, v0, w, w, 0), *dp = copy_(t, v0, w, w, 0), *res = copy_(t, v0, w, w, 0);
-    for (uint32_t i = 0; i < w; i++) { cq_tape_cx(t, &xm[i], &dm[i]); cq_tape_cx(t, &xp[i], &dp[i]); }
+    const cq_bit *pos = andnot_(t, &B[w - 1], &rm[w]);
+    /* The result: v0 ^ [pos] (v0 ^ xp), and for udiv ^ [b = 0] ~q~. */
+    const cq_bit *v0 = rem ? r0 : q, *xp = rem ? rm : cq_adder(cq_adder_kind(w), t, q, zeros, 0, &one, w, CQ_ADD_SUM).s;   /* q~ + 1 */
+    cq_bit *dp = copy_(t, v0, w, w, 0), *res = copy_(t, v0, w, w, 0);
+    for (uint32_t i = 0; i < w; i++) cq_tape_cx(t, &xp[i], &dp[i]);
     if (!rem) {
         cq_bit *zb = copy_(t, &B[w - 1], 1, 1, 1), *nq = copy_(t, q, w, w, 1);
         const cq_bit *fz = cq_tape_fanout(t, zb, w - 1);
         for (uint32_t i = 0; i < w; i++) cq_tape_ccx(t, i ? &fz[i - 1] : zb, &nq[i], &res[i]);
     }
-    const cq_bit *fn = cq_tape_fanout(t, neg, w - 1), *fp = cq_tape_fanout(t, pos, w - 1);
-    for (uint32_t i = 0; i < w; i++) cq_tape_ccx(t, i ? &fn[i - 1] : neg, &dm[i], &res[i]);
+    const cq_bit *fp = cq_tape_fanout(t, pos, w - 1);
     for (uint32_t i = 0; i < w; i++) cq_tape_ccx(t, i ? &fp[i - 1] : pos, &dp[i], &res[i]);
     free(p); free(z); free(h);
     return res;

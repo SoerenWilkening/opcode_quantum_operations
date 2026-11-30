@@ -833,7 +833,7 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         2, /* i15 radix4_lookahead */
         3, /* i16 radix8_lookahead */
         3, /* i17 radix8_lookahead */
-        3, /* i24 radix8_lookahead */
+        4, /* i24 goldschmidt_dadda */
         4, /* i26 goldschmidt_dadda */
         4, /* i28 goldschmidt_dadda */
         4, /* i29 goldschmidt_dadda */
