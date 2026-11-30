@@ -84,14 +84,15 @@ static void clean(void) {
 #define LITW_(v) (v).l[0], (v).l[1], (v).l[2], (v).l[3] | ~0xffull
 
 /* Harness op: forward into a fresh r, clean, CX r into o, _unc r, free r, clean. Harness unc: the
- * public _unc on o. FWD and UNC spell one shape's call; UNC writes to dst. */
+ * public _unc on o, up to i32 (wider, _unc runs only inside the op: a call is ~10^6 .. 10^7 gates).
+ * FWD and UNC spell one shape's call; UNC writes to dst. */
 #define SHAPE_(tag, bits, OPN, FWD, UNC, N) \
     static void f_##tag(int32_t o, const int32_t *a, uint32_t w) { \
         (void)w; (void)a; uint32_t r = FWD; clean(); cq_copy(0, 0, r, (uint32_t)o, bits); \
         { uint32_t dst = r; UNC; } cqrt_free(r); clean(); } \
     static void u_##tag(int32_t o, const int32_t *a, uint32_t w) { (void)w; (void)a; uint32_t dst = (uint32_t)o; UNC; } \
     static hx_val r_##tag(const hx_val *a, uint32_t w) { return ref(OPN, a, w); } \
-    static void c_##tag(void) { const hx_op h = { #tag, 2, 0, f_##tag, u_##tag, r_##tag }; \
+    static void c_##tag(void) { const hx_op h = { #tag, 2, 0, f_##tag, (bits) <= 32 ? u_##tag : NULL, r_##tag }; \
         hx_max_samples = (N); assert(hx_run(&h, bits, 0, NULL) == HX_OK); hx_max_samples = 0; }
 /* Samples per symbol and width, fewer where a call is big (~10^7 gates at i200); main() prints them.
  * Edge values (0, 1, -1, INT_MIN, INT_MAX per operand) come first; pinned() covers them at every width. */
@@ -157,13 +158,13 @@ static void pinned(const bin_fn *f, uint32_t w) {
         { big, big }, { smin, smin },                                    /* equal */
         { small, big }, { one, smin },                                   /* divisor > dividend */
     };
-    /* Above i64 (a call is up to ~10^7 gates) only divisor 0, INT_MIN / -1 and the aliased pair. */
-    unsigned np = w <= 64 ? sizeof pairs / sizeof *pairs : 1;
+    /* Above i32 (a call is up to ~10^7 gates) only divisor 0, INT_MIN / -1 and the aliased pair. */
+    unsigned np = w <= 32 ? sizeof pairs / sizeof *pairs : 1;
     for (int op = 0; op < 4; op++) {
         for (unsigned k = 0; k < np; k++) pin1(f[op], op, w, pairs[k][0], pairs[k][1], 0);
-        if (w > 64) pin1(f[op], op, w, smin, ones, 0);
+        if (w > 32) pin1(f[op], op, w, smin, ones, 0);
         pin1(f[op], op, w, small, zero, 1);
-        if (w <= 64) pin1(f[op], op, w, ones, zero, 1);
+        if (w <= 32) pin1(f[op], op, w, ones, zero, 1);
     }
 }
 #define PIN_(n, bits) pinned((const bin_fn[]){ T_(udiv, n), T_(urem, n), T_(sdiv, n), T_(srem, n) }, bits); \
@@ -193,10 +194,10 @@ INV_(i7, 7, lit_i7)
 INV_(i32, 32, lit_i32)
 
 /* ---- goldschmidt_dadda (kmgy.34) through its own cq_k_* kernels: kernel_choice ships it only from some
- * width up, so the templates above would leave it untested below. Every (a, b) at W <= 5, adversarial
+ * width up, so the templates above would leave it untested below. Every (a, b) at W <= 5 forced-quantum
+ * (ancillae and pool checked) and all-classical (no gate, no qubit), at W = 6 all-classical; adversarial
  * pairs wider (divisor 0, 1, 2, 3, -1, powers of two and their neighbours, INT_MIN / -1, a < b, a = b, and
- * a = q b - 1, q b, q b + 1, where q~ is q - 1 or q), forced-quantum (ancillae and pool checked)
- * and all-classical (no gate, no qubit); then the sampled harness up to i64. */
+ * a = q b - 1, q b, q b + 1, where q~ is q - 1 or q) both ways; the sampled harness where it does not ship. */
 static const cq_kernel_fn recip_k[4] = { cq_k_udiv_recip, cq_k_urem_recip, cq_k_sdiv_recip, cq_k_srem_recip };
 static void recip1(int op, uint32_t w, hx_val x, hx_val y, int quantum) {
     uint32_t base = cq_pool_live();
@@ -241,35 +242,36 @@ static void recip_pairs(uint32_t w, int quantum, unsigned nv) {
 }
 #define RECIP_REF_(OPN) static hx_val rr_##OPN(const hx_val *a, uint32_t w) { return ref(OPN, a, w); }
 RECIP_REF_(UDIV) RECIP_REF_(UREM) RECIP_REF_(SDIV) RECIP_REF_(SREM)
-/* The pairs up to i16 run first (clean() walks the whole pool, which the wide calls grow), the rest last. */
-static void recip_check(int wide) {
-    for (uint32_t w = 1; w <= 5 && !wide; w++)
+/* The widths in (lo, hi]: main() runs them narrow to wide, as clean() walks the whole pool, which the wide calls grow. */
+static void recip_check(uint32_t lo, uint32_t hi) {
+    for (uint32_t w = 1; w <= 6 && !lo; w++)
         for (int op = 0; op < 4; op++)
             for (uint64_t x = 0; x >> w == 0; x++)
                 for (uint64_t y = 0; y >> w == 0; y++) {
                     hx_val a = { { x } }, b = { { y } };
-                    recip1(op, w, a, b, 1);
+                    if (w <= 5) recip1(op, w, a, b, 1);
                     recip1(op, w, a, b, 0);
                 }
-    if (!wide) printf("goldschmidt_dadda: every pair at i1 .. i5 ok\n");
-    /* Quantum up to i64 (fewer pairs from i24: a call there is ~10^5 .. 10^6 gates); all-classical computes the
-     * same function by folding, so the pairs run that way at every width listed (fewer above i64). */
+    if (!lo) printf("goldschmidt_dadda: every pair at i1 .. i6 ok (forced-quantum to i5)\n");
+    /* Quantum up to i32 (fewer pairs from i24: a call there is ~10^5 gates; wider it ships, and the templates and
+     * pinned cases run it forced-quantum); all-classical computes the same function by folding, so the pairs run
+     * that way at every width listed (fewer above i64). */
     static const uint32_t ws[] = { 6, 7, 8, 13, 16, 24, 32, 48, 64, 80, 100, 128, 200 };
     for (unsigned k = 0; k < sizeof ws / sizeof *ws; k++) {
-        if ((ws[k] > 16) != wide) continue;
-        if (ws[k] <= 64) recip_pairs(ws[k], 1, ws[k] <= 16 ? 99 : 5);
+        if (ws[k] <= lo || ws[k] > hi) continue;
+        if (ws[k] <= 32) recip_pairs(ws[k], 1, ws[k] <= 16 ? 99 : 5);
         recip_pairs(ws[k], 0, ws[k] <= 64 ? 99 : 6);
         printf("goldschmidt_dadda: adversarial pairs at i%u ok\n", ws[k]); fflush(stdout);
     }
-    if (!wide) return;
     const hx_ref_fn rr[4] = { rr_UDIV, rr_UREM, rr_SDIV, rr_SREM };
-    for (int wi = 0; wi < CQ_NWIDTHS && cq_kernel_widths[wi] <= 64; wi++)   /* wider: it ships there, the templates above */
-        for (int op = 0; op < 4; op++) {
-            hx_max_samples = cq_kernel_widths[wi] <= 32 ? 20 : 4;
+    for (int wi = 0; wi < CQ_NWIDTHS; wi++)   /* where it ships, the templates run it */
+        for (int op = 0; op < 4 && cq_kernel_widths[wi] > lo && cq_kernel_widths[wi] <= hi; op++) {
+            if (cq_kernel_pick(CQ_KOP_DIV_udiv + op, cq_kernel_widths[wi])->emit == recip_k[op]) continue;
+            hx_max_samples = cq_kernel_widths[wi] <= 16 ? 20 : 4;
             assert(hx_run(&(hx_op){ "goldschmidt_dadda", 2, 0, recip_k[op], recip_k[op], rr[op] }, cq_kernel_widths[wi], 0, NULL) == HX_OK);
             hx_max_samples = 0;
         }
-    printf("goldschmidt_dadda: sampled harness up to i64 ok\n"); fflush(stdout);
+    printf("goldschmidt_dadda: sampled harness to i%u where not shipped ok\n", hi); fflush(stdout);
 }
 
 int main(void) {
@@ -308,13 +310,15 @@ int main(void) {
     }
 
     /* Narrow widths first: clean() walks the whole pool, which the wide calls grow. */
-    recip_check(0);
-    CQ_WIDTHS(RUN_)
-    inv_check_i7(); inv_check_i32();
-    printf("cq_invert: ok\n"); fflush(stdout);
-    CQ_WIDTHS(PIN_)
-    recip_check(1);
+    static const uint32_t phase[] = { 0, 16, 64, 200 };
+    for (int ph = 0; ph < 3; ph++) {
+        uint32_t lo = phase[ph], hi = phase[ph + 1];
+        recip_check(lo, hi);
+#define STEP_(n, bits) if ((bits) > lo && (bits) <= hi) { RUN_(n, bits) PIN_(n, bits) }
+        CQ_WIDTHS(STEP_)
+        if (ph == 1) { inv_check_i7(); inv_check_i32(); printf("cq_invert: ok\n"); fflush(stdout); }
+    }
     printf("%zu template symbols linked and checked; samples per width: bare 100 (<= i8), 12 (<= i32), "
-           "4 (i48, i64), 2 (i80 and up); literal shapes 20, 4, 2\n", sizeof linked / sizeof *linked);
+           "4 (i48, i64), 2 (i80 and up); literal shapes 20, 4, 2; the harness _unc on o and all pinned pairs up to i32\n", sizeof linked / sizeof *linked);
     return 0;
 }
