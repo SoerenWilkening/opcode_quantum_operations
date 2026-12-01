@@ -1,0 +1,26 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"   # nightly: the full suite, with the two long tests
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        rank: [depth, qec]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCQ_RANK=${{ matrix.rank }}
+      - run: cmake --build build -j
+      # depth and tpl_div take about 9 minutes each: nightly only
+      - if: github.event_name != 'schedule'
+        run: ctest --test-dir build -j4 --output-on-failure -E '^(depth|tpl_div)$'
+      - if: github.event_name == 'schedule'
+        run: ctest --test-dir build -j4 --output-on-failure
