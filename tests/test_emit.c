@@ -289,6 +289,13 @@ int main(void) {
                 assert(cq_pool_minted() == 9);
                 for (int i = 0; i < 5; i++) cq_reset_bit(&c[i]);
                 for (int i = 0; i < 3; i++) cq_reset_bit(&d[i]);
+                /* a circuit on the emptied pool waits for nothing of the one before: the same depth, no new qubit */
+                cq_replay_reset();
+                for (int i = 0; i < 6; i++) { c[i] = cq_bit_const(0); cq_get_qubit(&c[i]); }
+                cq_ccx(&c[0], &c[1], &c[2]);
+                cq_ccx(&c[3], &c[4], &c[5]);
+                assert(cq_replay_depth() == 3 && cq_pool_minted() == 9);
+                for (int i = 0; i < 6; i++) cq_reset_bit(&c[i]);
             }
             cq_rank_set(CQ_RANK_DEPTH);
             assert(cq_pool_take() == 0);                        /* dense again */
