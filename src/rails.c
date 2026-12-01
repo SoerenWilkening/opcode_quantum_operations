@@ -27,7 +27,7 @@ int32_t cq_rail_alloc(uint32_t width, const uint64_t *v) {
     cq_bit *b = malloc(width * sizeof *b);
     if (!b) die("out of memory", width);
     for (uint32_t i = 0; i < width; i++)
-        b[i] = cq_bit_const(v && (v[i / 64] >> (i % 64)) & 1);
+        b[i] = (cq_bit){ (uint8_t)(v && (v[i / 64] >> (i % 64)) & 1), cq_rank == CQ_RANK_QEC ? i : 0 };   /* its block: src/emit.c */
     slot[n] = (rail){ width, b, NULL, 0, 0, 0 };
     return n++;
 }

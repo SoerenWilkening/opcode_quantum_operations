@@ -1,4 +1,4 @@
-gates 9
+gates 11
 x 3
 cnot 1
 ccx 1
@@ -6,5 +6,8 @@ ry 1
 ry_ctl 1
 rz 1
 m 1
-depth 4
-qubits 6
+and 1
+and_adj 1
+t_ops 2
+depth 5
+qubits 7

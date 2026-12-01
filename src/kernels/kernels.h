@@ -1,7 +1,8 @@
 /* Internal (not ABI, not installed): the integer kernel registry.
  * A kernel emits o ^= f(args) on rails (cq_rt.h): operands unchanged, ancillae back
  * to |0>. Per (operation, width) the shallowest candidate that passes its sampled
- * check ships (tie: fewer qubits, fewer gates, registration order). The choice is
+ * check ships (tie: fewer qubits, fewer gates, registration order); for the QEC backend
+ * (cq_rank = CQ_RANK_QEC) the one with the fewest T-consuming operations. The choice is
  * the generated table kernel_choice.c, written with docs/DEPTH.md by tools/depth_table.
  *
  * A template or the angle ladder calls:  cq_kernel_pick(CQ_KOP_X, w)->emit(o, args, w); */
@@ -9,6 +10,7 @@
 #define CQ_KERNELS_H
 #include <stdint.h>
 #include "cq_widths.h"
+#include "cq_rt.h"
 
 typedef void (*cq_kernel_fn)(int32_t o, const int32_t *args, uint32_t w);
 typedef struct {
@@ -106,9 +108,9 @@ extern const cq_kernel_op cq_kernel_ops[CQ_KOP_COUNT];
 #define CQ_KW_ONE_(name, bits) +1
 enum { CQ_NWIDTHS = 0 CQ_WIDTHS(CQ_KW_ONE_) };
 extern const uint32_t cq_kernel_widths[CQ_NWIDTHS];                  /* CQ_WIDTHS in order */
-extern const uint8_t  cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS];   /* generated: kernel_choice.c */
+extern const uint8_t  cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS];   /* generated: kernel_choice.c; [cq_rank] (cq_rt.h) */
 
-/* The shipped candidate of op at width w. */
+/* The shipped candidate of op at width w, for the rank in force (cq_rank). */
 const cq_kernel *cq_kernel_pick(int op, uint32_t w);
 
 /* ---- Kernels */
@@ -121,7 +123,8 @@ void cq_k_sext_chain  (int32_t o, const int32_t *args, uint32_t w);
 void cq_k_sext_tree   (int32_t o, const int32_t *args, uint32_t w);
 #define CQ_K_ARITH_DECL_(name, comm, ow) \
     void cq_k_##name##_ripple(int32_t o, const int32_t *args, uint32_t w); \
-    void cq_k_##name##_lookahead(int32_t o, const int32_t *args, uint32_t w);
+    void cq_k_##name##_lookahead(int32_t o, const int32_t *args, uint32_t w); \
+    void cq_k_##name##_ripple_and(int32_t o, const int32_t *args, uint32_t w);
 CQ_ARITH_OPS(CQ_K_ARITH_DECL_)
 void cq_k_and(int32_t o, const int32_t *args, uint32_t w);   /* bitwise.c */
 void cq_k_or (int32_t o, const int32_t *args, uint32_t w);
@@ -140,7 +143,8 @@ CQ_K_SHIFT_DECL_(barrel_fold)
     void cq_k_##name##_lookahead(int32_t o, const int32_t *args, uint32_t w); \
     void cq_k_##name##_r4(int32_t o, const int32_t *args, uint32_t w); \
     void cq_k_##name##_r8(int32_t o, const int32_t *args, uint32_t w); \
-    void cq_k_##name##_recip(int32_t o, const int32_t *args, uint32_t w);   /* k = 0: Goldschmidt */
+    void cq_k_##name##_recip(int32_t o, const int32_t *args, uint32_t w);   /* k = 0: Goldschmidt */ \
+    void cq_k_##name##_ripple_and(int32_t o, const int32_t *args, uint32_t w);
 CQ_DIV_OPS(CQ_K_DIV_DECL_)    /* div.c */
 
 /* ---- The adder (kmgy.10), for every integer circuit built on addition (mul, div, compare,
@@ -168,7 +172,7 @@ void    cq_tape_undo(cq_tape *t);                  /* reverse, release the bits;
 cq_bit *cq_tape_fanout(cq_tape *t, const cq_bit *v, uint32_t n);   /* n copies of v, depth ceil(log2(n+1)) */
 
 /* The adder candidates, in the order every adder-based op lists them in registry.c. */
-enum { CQ_ADDER_RIPPLE, CQ_ADDER_LOOKAHEAD };
+enum { CQ_ADDER_RIPPLE, CQ_ADDER_LOOKAHEAD, CQ_ADDER_RIPPLE_AND };   /* _AND: one temporary AND per carry */
 #define CQ_KOP_ADD CQ_KOP_ARITH_add
 typedef struct { cq_bit *s; cq_bit *c; } cq_sum;
 enum { CQ_ADD_SUM = 1, CQ_ADD_COUT = 2 };
@@ -217,11 +221,11 @@ void cq_k_cttz_tree   (int32_t o, const int32_t *args, uint32_t w);
  *   cq_cmp:    f ^= [a pred b], pred CQ_CMP_EQ (a == b), CQ_CMP_ULT (a <u b), CQ_CMP_SLT (a <s b).
  *              The other predicates: swap a and b, or cq_x(f) (ne, uge, ule, sge, sle).
  *              kind: for EQ CQ_CMP_CHAIN or _TREE (AND of the XNORs); for ULT, SLT CQ_CMP_RIPPLE,
- *              _LOOKAHEAD (the carry out of a + ~b + 1) or _TREE (log-depth comparator).
+ *              _LOOKAHEAD, _RIPPLE_AND (the carry out of a + ~b + 1) or _TREE (log-depth comparator).
  *   cq_select: o[i] ^= c ? a1[i] : a2[i] on n bits; c one bit. kind CQ_SEL_*.
  * cq_cmp_kind / cq_select_kind: the candidate icmp_eq/ult/slt and select ship at width n. */
 enum { CQ_CMP_EQ, CQ_CMP_ULT, CQ_CMP_SLT };
-enum { CQ_CMP_CHAIN = 0, CQ_CMP_RIPPLE = 0, CQ_CMP_LOOKAHEAD = 1, CQ_CMP_TREE = 2 };
+enum { CQ_CMP_CHAIN = 0, CQ_CMP_RIPPLE = 0, CQ_CMP_LOOKAHEAD = 1, CQ_CMP_TREE = 2, CQ_CMP_RIPPLE_AND = 3 };
 enum { CQ_SEL_CCX2, CQ_SEL_CCX2_FANOUT, CQ_SEL_DIFF, CQ_SEL_DIFF_FANOUT };   /* registry order */
 void cq_cmp(int kind, cq_tape *t, int pred, const cq_bit *a, const cq_bit *b, uint32_t n, cq_bit *f, int rec);
 void cq_select(int kind, cq_tape *t, const cq_bit *c, const cq_bit *a1, const cq_bit *a2, cq_bit *o, uint32_t n, int rec);
@@ -233,7 +237,8 @@ int  cq_select_kind(uint32_t n);
 #define CQ_K_ICMP_ORD_DECL_(p, base, swap, neg) \
     void cq_k_icmp_##p##_ripple(int32_t o, const int32_t *args, uint32_t w); \
     void cq_k_icmp_##p##_lookahead(int32_t o, const int32_t *args, uint32_t w); \
-    void cq_k_icmp_##p##_tree(int32_t o, const int32_t *args, uint32_t w);
+    void cq_k_icmp_##p##_tree(int32_t o, const int32_t *args, uint32_t w); \
+    void cq_k_icmp_##p##_ripple_and(int32_t o, const int32_t *args, uint32_t w);
 CQ_ICMP_EQ_PREDS(CQ_K_ICMP_EQ_DECL_)
 CQ_ICMP_ORD_PREDS(CQ_K_ICMP_ORD_DECL_)
 void cq_k_select_ccx2(int32_t o, const int32_t *args, uint32_t w);
@@ -247,13 +252,17 @@ void cq_k_select_diff_fanout(int32_t o, const int32_t *args, uint32_t w);
     void cq_k_##name##_lookahead(int32_t o, const int32_t *args, uint32_t w); \
     void cq_k_##name##_lookahead_fanout(int32_t o, const int32_t *args, uint32_t w); \
     void cq_k_##name##_tree(int32_t o, const int32_t *args, uint32_t w); \
-    void cq_k_##name##_tree_fanout(int32_t o, const int32_t *args, uint32_t w);
+    void cq_k_##name##_tree_fanout(int32_t o, const int32_t *args, uint32_t w); \
+    void cq_k_##name##_ripple_and(int32_t o, const int32_t *args, uint32_t w); \
+    void cq_k_##name##_ripple_and_fanout(int32_t o, const int32_t *args, uint32_t w);
 CQ_MINMAX_OPS(CQ_K_MINMAX_DECL_)
 /* abs: a ^ sign (sign fanned out or not), plus sign by the adder. */
 void cq_k_abs_ripple(int32_t o, const int32_t *args, uint32_t w);
 void cq_k_abs_ripple_fanout(int32_t o, const int32_t *args, uint32_t w);
 void cq_k_abs_lookahead(int32_t o, const int32_t *args, uint32_t w);
 void cq_k_abs_lookahead_fanout(int32_t o, const int32_t *args, uint32_t w);
+void cq_k_abs_ripple_and(int32_t o, const int32_t *args, uint32_t w);
+void cq_k_abs_ripple_and_fanout(int32_t o, const int32_t *args, uint32_t w);
 
 /* ---- The multiplier (kmgy.11, src/kernels/mul.c), for mul, {u,s}mul_overflow and the angle ladder
  * (K from the significand times a window of 2^N/P: x = the 53 significand bits, y = the constant's

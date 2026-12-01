@@ -358,7 +358,8 @@ static void divrem(int op, int kind, uint32_t k, int32_t o, const int32_t *args,
     void cq_k_##name##_lookahead(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 1, o, a, w); } \
     void cq_k_##name##_r4(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 2, o, a, w); } \
     void cq_k_##name##_r8(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 3, o, a, w); } \
-    void cq_k_##name##_recip(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 0, o, a, w); }
+    void cq_k_##name##_recip(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_LOOKAHEAD, 0, o, a, w); } \
+    void cq_k_##name##_ripple_and(int32_t o, const int32_t *a, uint32_t w) { divrem(OP, CQ_ADDER_RIPPLE_AND, 1, o, a, w); }
 DIV_K_(udiv, UDIV)
 DIV_K_(urem, UREM)
 DIV_K_(sdiv, SDIV)

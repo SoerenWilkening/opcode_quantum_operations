@@ -26,7 +26,59 @@ static void soon(uint32_t q) {
 }
 void cq_soon(const cq_bit *b) { if (b && cq_bit_is_q(*b)) soon(b->q); }
 
-uint32_t cq_pool_take(void) {
+/* ---- Bit-sliced indices, cq_rank = CQ_RANK_QEC only (libqec_qir.a puts index q at position 2q of one row,
+ * and a temporary AND occupies the stretch between its qubits). Bit position p owns the indices
+ * [p S, (p + 1) S) of every chunk of P S indices, S = CQ_SLICE_LANES, P = CQ_RAIL_MAX_WIDTH: the blocks of
+ * positions p and p + 1 are neighbours, and lane l of p is index (l / S) P S + p S + l % S. A bit takes its
+ * qubit in the block of the control that forces it (two controls: the block midway), else in the block of
+ * its place in its rail, which a classical bit keeps in its unused q field.
+ * shortcut: past S live qubits a block spills into the next chunk, P S indices away; raise CQ_SLICE_LANES
+ * for kernels with more work bits per position. A rail bit rewritten by cq_bit_const forgets its place (block 0). */
+#ifndef CQ_SLICE_LANES
+#define CQ_SLICE_LANES 8
+#endif
+#ifndef CQ_RANK
+#define CQ_RANK CQ_RANK_DEPTH
+#endif
+enum { S = CQ_SLICE_LANES, P = CQ_RAIL_MAX_WIDTH };
+int cq_rank = CQ_RANK;
+static uint32_t *nxt, cap_nxt, head[P], lanes[P];   /* per block: free list (index + 1, 0: empty) threaded through nxt, lanes minted */
+static uint32_t block(uint32_t q) { return q / S % P; }
+
+void cq_rank_set(int rank) {
+    if (minted != n_free) die("rank change while qubits are taken");
+    for (uint32_t p = 0; p < P; p++) head[p] = lanes[p] = 0;
+    for (uint32_t q = 0; q < cap; q++) is_free[q] = 1;
+    n_free = minted = 0;
+    cq_rank = rank;
+}
+
+static uint32_t take_sliced(uint32_t p) {
+    uint32_t q = head[p %= P];
+    if (q--) { head[p] = nxt[q]; n_free--; }
+    else {
+        uint32_t l = lanes[p]++, c = cap ? cap : 64;
+        if (l / S >= UINT32_MAX / (P * S) - 1) die("qubit pool exhausted");
+        q = l / S * (P * S) + p * S + l % S;
+        while (c <= q) c *= 2;
+        if (c > cap_nxt) {   /* its own size: the dense pool grows cap without it */
+            if (!(nxt = realloc(nxt, c * sizeof *nxt))) die("out of memory");
+            cap_nxt = c;
+        }
+        if (c > cap) {
+            is_free = realloc(is_free, c); stack = realloc(stack, c * sizeof *stack);
+            if (!is_free || !stack) die("out of memory");
+            for (uint32_t i = cap; i < c; i++) is_free[i] = 1;
+            cap = c;
+        }
+        minted++;
+    }
+    is_free[q] = 0;
+    return q;
+}
+
+static uint32_t take(uint32_t p) {
+    if (cq_rank == CQ_RANK_QEC) return take_sliced(p);
     if (n_free > AHEAD) soon(stack[n_free - 1 - AHEAD]);
     if (n_free) { uint32_t q = stack[--n_free]; is_free[q] = 0; return q; }
     if (minted == cap) {
@@ -39,12 +91,16 @@ uint32_t cq_pool_take(void) {
     is_free[minted] = 0;
     return minted++;
 }
+uint32_t cq_pool_take(void) { return take(0); }
 
 void cq_pool_give(uint32_t q) {
-    if (q >= minted || is_free[q]) die("release of a qubit that is not taken");
+    if (q >= (cq_rank == CQ_RANK_QEC ? cap : minted) || is_free[q]) die("release of a qubit that is not taken");
     is_free[q] = 1;
-    stack[n_free++] = q;
+    if (cq_rank == CQ_RANK_QEC) { nxt[q] = head[block(q)]; head[block(q)] = q + 1; n_free++; }
+    else stack[n_free++] = q;
 }
+/* The classical bit a released qubit leaves: its value and, sliced, its block again. */
+static cq_bit released(int v, uint32_t q) { return (cq_bit){ (uint8_t)(v ? CQ_BIT_ONE : CQ_BIT_ZERO), cq_rank == CQ_RANK_QEC ? block(q) : 0 }; }
 
 uint32_t cq_pool_live(void)   { return minted - n_free; }
 uint32_t cq_pool_minted(void) { return minted; }
@@ -71,12 +127,13 @@ static int same(const cq_bit *a, const cq_bit *b) {
     return a == b || (cq_bit_is_q(*a) && cq_bit_is_q(*b) && a->q == b->q);
 }
 
-void cq_get_qubit(cq_bit *b) {
+static void force(cq_bit *b, uint32_t p) {   /* p: the block, sliced */
     if (cq_bit_is_q(*b)) return;
     int one = b->kind == CQ_BIT_ONE;
-    *b = (cq_bit){ CQ_BIT_Q, stamp(cq_pool_take()) };
+    *b = (cq_bit){ CQ_BIT_Q, stamp(take(p)) };
     if (one) __quantum__qis__x__body(b->q);
 }
+void cq_get_qubit(cq_bit *b) { force(b, b->q); }
 
 void cq_x(cq_bit *t) {
     if (cq_bit_is_q(*t)) __quantum__qis__x__body(stamp(t->q));
@@ -86,17 +143,39 @@ void cq_x(cq_bit *t) {
 void cq_cx(const cq_bit *c, cq_bit *t) {
     if (same(c, t)) die("CX control is the target");
     if (!cq_bit_is_q(*c)) { if (c->kind == CQ_BIT_ONE) cq_x(t); return; }
-    cq_get_qubit(t);
+    force(t, block(c->q));
     __quantum__qis__cnot__body(c->q, stamp(t->q));
 }
 
-void cq_ccx(const cq_bit *a, const cq_bit *b, cq_bit *t) {
+static int ccx(const cq_bit *a, const cq_bit *b, cq_bit *t, int and) {
     if (same(a, t) || same(b, t)) die("CCX control is the target");
-    if (a->kind == CQ_BIT_ZERO || b->kind == CQ_BIT_ZERO) return;
-    if (a->kind == CQ_BIT_ONE) { cq_cx(b, t); return; }
-    if (b->kind == CQ_BIT_ONE || same(a, b)) { cq_cx(a, t); return; }   /* a & a = a */
-    cq_get_qubit(t);
-    __quantum__qis__ccx__body(a->q, b->q, stamp(t->q));
+    if (a->kind == CQ_BIT_ZERO || b->kind == CQ_BIT_ZERO) return 0;
+    if (a->kind == CQ_BIT_ONE) { cq_cx(b, t); return 0; }
+    if (b->kind == CQ_BIT_ONE || same(a, b)) { cq_cx(a, t); return 0; }   /* a & a = a */
+    uint32_t p = (block(a->q) + block(b->q)) / 2;                         /* between the blocks it combines */
+    and = and && t->kind == CQ_BIT_ZERO;                                  /* a fresh |0>: the pool's */
+    force(t, p);
+    if (!and && cq_rank == CQ_RANK_QEC) {
+        /* libqec_qir.a never runs two ccx at once; a temporary AND on our own work bit beside the controls
+         * overlaps with others whose stretches are disjoint. */
+        uint32_t w = stamp(take(p));
+        __quantum__qis__and__body(a->q, b->q, w);
+        __quantum__qis__cnot__body(w, stamp(t->q));
+        __quantum__qis__and__adj(a->q, b->q, w);
+        cq_pool_give(w);
+        return 0;
+    }
+    (and ? __quantum__qis__and__body : __quantum__qis__ccx__body)(a->q, b->q, stamp(t->q));
+    return and;
+}
+void cq_ccx(const cq_bit *a, const cq_bit *b, cq_bit *t) { ccx(a, b, t, 0); }
+int  cq_and(const cq_bit *a, const cq_bit *b, cq_bit *t) { return ccx(a, b, t, 1); }
+
+void cq_and_undo(const cq_bit *a, const cq_bit *b, cq_bit *t) {
+    if (!cq_bit_is_q(*a) || !cq_bit_is_q(*b) || !cq_bit_is_q(*t)) die("AND uncompute on a bit that is no qubit");
+    __quantum__qis__and__adj(a->q, b->q, stamp(t->q));
+    cq_pool_give(t->q);
+    *t = released(0, t->q);
 }
 
 void cq_ry(double theta, cq_bit *t) {
@@ -107,7 +186,7 @@ void cq_ry(double theta, cq_bit *t) {
 void cq_ry_ctl(double theta, const cq_bit *c, cq_bit *t) {
     if (same(c, t)) die("Ry-ctl control is the target");
     if (!cq_bit_is_q(*c)) { if (c->kind == CQ_BIT_ONE) cq_ry(theta, t); return; }
-    cq_get_qubit(t);
+    force(t, block(c->q));
     __quantum__qis__ry__ctl(theta, c->q, stamp(t->q));
 }
 
@@ -121,12 +200,12 @@ int cq_measure_bit(cq_bit *b) {
     int v = __quantum__qis__m__body(stamp(b->q)) != 0;
     if (v) __quantum__qis__x__body(b->q);  /* every free pool index is |0> */
     cq_pool_give(b->q);
-    *b = cq_bit_const(v);
+    *b = released(v, b->q);
     return v;
 }
 
 void cq_reset_bit(cq_bit *b) {
     if (cq_bit_is_q(*b) && __quantum__qis__m__body(stamp(b->q))) __quantum__qis__x__body(b->q);
-    if (cq_bit_is_q(*b)) cq_pool_give(b->q);
-    *b = cq_bit_const(0);
+    if (cq_bit_is_q(*b)) { cq_pool_give(b->q); *b = released(0, b->q); }
+    else *b = cq_bit_const(0);
 }

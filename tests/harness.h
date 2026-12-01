@@ -48,7 +48,7 @@ extern hx_val hx_sample[HX_MAX_ARGS];
 
 /* Forced-quantum cost of the op alone (input preparation and measurement excluded),
  * max over samples. For the depth tables (kmgy.9). */
-typedef struct { uint64_t gates; uint32_t depth, qubits, samples; } hx_stats;
+typedef struct { uint64_t gates; uint32_t depth, qubits, samples; uint64_t t_ops; uint32_t t_chain, t_wide; } hx_stats;   /* t_*: cq_replay.h */
 
 typedef enum {
     HX_OK = 0,

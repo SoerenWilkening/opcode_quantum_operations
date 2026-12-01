@@ -230,7 +230,7 @@ static void check_api(void) {
                 }
     /* The shipped kinds are valid kinds. */
     assert(cq_cmp_kind(CQ_CMP_EQ, 200) == CQ_CMP_CHAIN || cq_cmp_kind(CQ_CMP_EQ, 200) == CQ_CMP_TREE);
-    assert(cq_cmp_kind(CQ_CMP_SLT, 200) >= 0 && cq_cmp_kind(CQ_CMP_SLT, 200) <= CQ_CMP_TREE);
+    assert(cq_cmp_kind(CQ_CMP_SLT, 200) >= 0 && cq_cmp_kind(CQ_CMP_SLT, 200) <= CQ_CMP_RIPPLE_AND);
     assert(cq_select_kind(200) >= CQ_SEL_CCX2 && cq_select_kind(200) <= CQ_SEL_DIFF_FANOUT);
     printf("cq_cmp, cq_select with recorded targets: ok\n");
 }

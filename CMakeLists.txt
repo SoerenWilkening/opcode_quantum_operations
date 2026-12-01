@@ -18,7 +18,19 @@ set(CQ_K2 4096 CACHE STRING "Input bound K2")
 # PROVISIONAL default of Q, the run-time cap and memory size (environment CQ_MAX_QADDR_BITS, src/qram.c).
 set(CQ_MAX_QADDR_BITS 22 CACHE STRING "Default cap on quantum address bits (provisional)")
 
-add_compile_definitions(CQ_K2=${CQ_K2} CQ_MAX_QADDR_BITS=${CQ_MAX_QADDR_BITS})
+# Which backend the circuits are built for (docs/DEPTH.md): depth (least depth, NORTH_STAR) or qec (fewest
+# T-consuming operations, every Toffoli a temporary AND, bit-sliced qubit indices: for libqec_qir.a).
+# The test suite's expected counts are those of depth.
+set(CQ_RANK depth CACHE STRING "Kernel ranking: depth or qec")
+set_property(CACHE CQ_RANK PROPERTY STRINGS depth qec)
+if(CQ_RANK STREQUAL "qec")
+  add_compile_definitions(CQ_RANK=CQ_RANK_QEC)
+elseif(NOT CQ_RANK STREQUAL "depth")
+  message(FATAL_ERROR "CQ_RANK is ${CQ_RANK}: depth or qec")
+endif()
+set(CQ_SLICE_LANES 8 CACHE STRING "CQ_RANK=qec: qubit indices per bit position and chunk (src/emit.c)")
+
+add_compile_definitions(CQ_K2=${CQ_K2} CQ_MAX_QADDR_BITS=${CQ_MAX_QADDR_BITS} CQ_SLICE_LANES=${CQ_SLICE_LANES})
 if(NOT CQ_LADDER_N STREQUAL "")
   add_compile_definitions(CQ_LADDER_N=${CQ_LADDER_N})
 endif()

@@ -3,6 +3,7 @@
  * environment variable CQ_TRACE, else stdout.
  *
  *   x, cnot, ccx   "# STAGE: logical X|CX|CCX begin (...)" / "... end"   (contract 4.1, 4.3)
+ *   and, and adj   "# STAGE: logical AND begin" / "logical AND uncompute begin", as CCX (contract 4.1)
  *   ry, rz, m      gate lines "RY q", "RZ q", "MZ q"                     (contract 3.2)
  *   ry__ctl        "CRY c t"
  *
@@ -165,6 +166,14 @@ void __quantum__qis__cnot__body(uint32_t c, uint32_t t) {
 }
 void __quantum__qis__ccx__body(uint32_t a, uint32_t b, uint32_t t) {
     put("# STAGE: logical CCX begin (control=%u, control2=%u, target=%u)\n# STAGE: logical CCX end\n",
+        wire_of(a), wire_of(b), wire_of(t));
+}
+void __quantum__qis__and__body(uint32_t a, uint32_t b, uint32_t t) {
+    put("# STAGE: logical AND begin (control=%u, control2=%u, target=%u)\n# STAGE: logical AND end\n",
+        wire_of(a), wire_of(b), wire_of(t));
+}
+void __quantum__qis__and__adj(uint32_t a, uint32_t b, uint32_t t) {
+    put("# STAGE: logical AND uncompute begin (control=%u, control2=%u, target=%u)\n# STAGE: logical AND uncompute end\n",
         wire_of(a), wire_of(b), wire_of(t));
 }
 void __quantum__qis__ry__body(double th, uint32_t q) { (void)th; put("RY %u\n", wire_of(q)); }

@@ -12,6 +12,8 @@ int main(void) {
     cq_gates_rail(2, 2, (uint32_t[]){ NQ, NQ });
     __quantum__qis__cnot__body(0, 2);
     __quantum__qis__ccx__body(0, 1, 3);
+    __quantum__qis__and__body(0, 1, 8);                      /* an ancilla wire, taken and given back */
+    __quantum__qis__and__adj(0, 1, 8);
     cq_gates_rail(1, 2, (uint32_t[]){ 0, 1 });
     cq_gates_rail(2, 2, (uint32_t[]){ 2, 3 });
     cq_gates_op_end();

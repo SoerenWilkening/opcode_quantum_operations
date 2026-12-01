@@ -101,6 +101,9 @@ static hx_fail run1(const ctx *c, const hx_val *a, hx_val o0, int quantum, int w
         if (cq_replay_gates() > st->gates) st->gates = cq_replay_gates();
         if (cq_replay_depth() > st->depth) st->depth = cq_replay_depth();
         if (cq_replay_qubits() > st->qubits) st->qubits = cq_replay_qubits();
+        if (cq_replay_t_ops() > st->t_ops) st->t_ops = cq_replay_t_ops();
+        if (cq_replay_t_chain() > st->t_chain) st->t_chain = cq_replay_t_chain();
+        if (cq_replay_t_wide() > st->t_wide) st->t_wide = cq_replay_t_wide();
     }
     if (!quantum && (cq_replay_gates() || cq_pool_live() != base)) f = HX_CLASSICAL_GATE;
     if (with_unc) {
@@ -144,7 +147,7 @@ hx_fail hx_run_w(const hx_op *op, uint32_t w, const uint32_t *aw, int flags, hx_
     ctx c = { op, w, op->out_width ? op->out_width : w, HX_SEED ^ ((uint64_t)w << 32), 0, aw };
     for (const char *p = op->name; *p; p++) c.seed = (c.seed ^ (uint8_t)*p) * 0x100000001b3ull;   /* FNV-1a */
     uint64_t s = c.seed;
-    if (st) *st = (hx_stats){ 0, 0, 0, 0 };
+    if (st) *st = (hx_stats){ 0 };
 
     uint32_t n = (uint32_t)op->nargs, bits = 0;
     for (uint32_t j = 0; j < n; j++) bits += arg_w(&c, (int)j);
