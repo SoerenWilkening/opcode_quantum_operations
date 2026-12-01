@@ -210,7 +210,7 @@ static void bus_op(int op, int inv, int ctl, uint32_t c, uint32_t m, const uint3
         const cq_note *nt = key ? cq_keep_note(key, kinv, (int32_t)*ah) : NULL;
         a = 0;
         for (int i = 0; i < 64; i++) {
-            if (cq_bit_is_q(ab[i])) { cq_qram_access(op, cb, *ah, h, w, sl, inv, nt); return; }
+            if (cq_bit_is_q(ab[i])) { cq_qram_access(op, cb, *ah, h, w, sl, inv, nt, key && kinv); return; }
             a |= (uint64_t)ab[i].kind << i;
         }
     }

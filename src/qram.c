@@ -183,7 +183,7 @@ static int objects(cq_note nt, const cq_bit *addr, uint64_t base, uint64_t qm, o
     return *tot ? m : 0;
 }
 
-void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t w, uint32_t sl, int inv, const cq_note *ntp) {
+void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t w, uint32_t sl, int inv, const cq_note *ntp, int keep) {
     cq_note nt = ntp ? *ntp : cq_note_get((int32_t)ah);
     const cq_bit *addr = cq_rail_bits((int32_t)ah);
     cq_bit *h = cq_rail_bits((int32_t)hh);
@@ -330,12 +330,17 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
             if (inv) load(&r, ts, t, X, n);   /* the same list reversed */
         }
         /* The cell rule, per reached cell: the union of what it could hold and what the rail can. Data
-         * adds nothing, so a data rail leaves it as it was; an unknown rail leaves it unknown (cq_cell_write). */
+         * adds nothing, so a data rail leaves it as it was; an unknown rail leaves it unknown (cq_cell_write).
+         * keep (inverted in a tape region): a cell goes back to something it held in the forward run, whose
+         * accesses left it noted with that in union with what they wrote, so its notes stay. The rail's own
+         * note is no guide there: reversed code swaps in rails no rule has noted yet, and an unknown one would
+         * make every reached cell unknown, a pointer cell of the same object included. */
         wm.have = 0;
         for (size_t k = 0; k < (size_t)N * S; k++) {
             if (k && rs[k].a == rs[k - 1].a) continue;
-            int ow = cn.n >= 0 && cq_cell_kind(rs[k].a, &ct, &wm);
+            int ow = (keep || cn.n >= 0) && cq_cell_kind(rs[k].a, &ct, &wm);
             cq_cell_write(rs[k].a, &r.cell[8 * r.at[rs[k].k]], 1);
+            if (keep) { cq_cell_note_set(rs[k].a, &ct, ow); continue; }
             if (cn.n < 0) continue;
             cq_note u = cq_note_union(ct, cn);
             int covered = ct.n > 0 && !ow && u.n == ct.n;   /* an address cell that already names them stays one */

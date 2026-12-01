@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include "harness.h"
 #include "cqrt.h"
+#include "cq_template.h"
 #include "cq_bus.h"
 #include "cq_replay.h"
 
@@ -158,6 +159,37 @@ static void repoint(int cv, int plain, int between) {
     cqrt_keep_end();
 }
 
+/* 8. An in-place update at a quantum address in an object that also holds a pointer cell (Position: board[]
+ * and st): R swaps the byte out, changes it and swaps it back. The inverted run swaps in rails no rule has
+ * noted; the cells it reaches, the pointer cell among them, keep their notes, so a load of the pointer is
+ * still bounded to its object. */
+static _Alignas(32) uint8_t oO[32];
+static void update_region(uint32_t ar) {
+    uint32_t h = cqrt_alloc_i8(0);
+    cqrt_qram_swap_i8(M, ar, h);            /* h: the old byte, the cell 0 */
+    uint32_t g = cq_template_add_i8_hl(h, 3);
+    cq_template_sub_i8_hl_unc(h, g, 3);     /* h back to |0> */
+    cqrt_free(h);
+    cqrt_qram_data(g);                      /* as the lowering marks the byte it swaps in */
+    cqrt_qram_swap_i8(M, ar, g);
+    cqrt_free(g);
+}
+static void object_note(int at) {
+    uint64_t O = (uint64_t)(uintptr_t)oO, A = (uint64_t)(uintptr_t)oA;
+    for (int i = 8; i < 32; i++) oO[i] = (uint8_t)i;
+    cqrt_qram_store_i64_hl(M, O, rail(A, 64, 0, 0));   /* the pointer cell, classical: its note is its value's */
+    uint32_t ar = rail(O + (uint64_t)at, 64, 0, 5);   /* five address qubits: any of the object's 32 cells */
+    id++;
+    cqrt_keep_begin(id); update_region(ar); cqrt_keep_end();
+    assert(mem(O + (uint64_t)at, 1) == (uint64_t)at + 3 && mem(O, 8) == A);
+    cqrt_invert_begin(); cqrt_keep_begin(id); update_region(ar); cqrt_keep_end(); cqrt_invert_end();
+    assert(mem(O + (uint64_t)at, 1) == (uint64_t)at && mem(O, 8) == A);
+    uint32_t p = cqrt_qram_load_i64_hl(M, O);
+    cq_note nt = cq_note_get((int32_t)p);
+    assert(nt.n > 0 && nt.e[0].a == A);   /* not unknown: an access through p stays in oA */
+    cqrt_keep_begin(id); cqrt_keep_end();   /* no slot: the region takes no tape rail */
+}
+
 /* Every width: a fresh |0> rail of that width, the same one on the next run. */
 #define K_(n, bits, ...) { #n, bits, cqrt_keep_##n },
 static const struct { const char *name; uint32_t bits; int32_t (*keep)(void); } K[] = { CQ_WIDTHS(K_) CQ_FP_WIDTHS(K_) };
@@ -267,6 +299,9 @@ int main(void) {
             for (int between = 0; between < 2; between++) repoint(cv, plain, between);
     printf("a pointer cell read then overwritten in the region: the inverse run's accesses take the forward run's bound, "
            "the identity with the control off and the cell repointed under !c in between, every tape rail |0>: ok\n");
+    cqrt_qram_object((int64_t)(uintptr_t)oO, sizeof oO);
+    object_note(21); object_note(9);
+    printf("an in-place update at a quantum address, forward then inverse: a pointer cell of the same object keeps its note: ok\n");
     unchanged();
     assert(aborts(bad_width) && aborts(short_run) && aborts(long_run) && aborts(take_closed) && aborts(end_closed));
     assert(aborts(free_kept) && aborts(store_width) && aborts(inverse_only));
