@@ -11,6 +11,8 @@ int main(void) {
     __quantum__qis__ry__ctl(0.0, 1, 4);      /* L3 on q1, q4 */
     __quantum__qis__rz__body(0.0, 4);        /* L4 on q4 */
     __quantum__qis__m__body(3);              /* L4 on q3 */
-    __quantum__qis__x__body(1000000);        /* grows the table: L1, a sixth qubit */
+    __quantum__qis__and__body(0, 2, 5);      /* L4 on q0, q2, a new q5 */
+    __quantum__qis__and__adj(0, 2, 5);       /* L5 */
+    __quantum__qis__x__body(1000000);        /* grows the table: L1, a seventh qubit */
     return 0;
 }

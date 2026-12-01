@@ -27,6 +27,13 @@ static inline int    cq_bit_is_q(cq_bit b) { return b.kind == CQ_BIT_Q; }
 
 /* ---- The pool: LIFO free list over indices 0, 1, 2, ... Every free index is |0>. */
 void     cq_soon(const cq_bit *b);      /* a hint: b (NULL: none) is in a gate soon (src/emit.c) */
+/* Which backend the circuits are built for. CQ_RANK_DEPTH (the default): least depth, dense indices
+ * 0, 1, 2, ... CQ_RANK_QEC: fewest T-consuming operations (docs/DEPTH.md), every Toffoli a temporary
+ * AND, bit-sliced indices (src/emit.c). The build option CQ_RANK sets it; cq_rank_set changes it while
+ * no qubit is taken (the depth tool measures both). */
+enum { CQ_RANK_DEPTH, CQ_RANK_QEC, CQ_RANKS };
+extern int cq_rank;
+void     cq_rank_set(int rank);
 uint32_t cq_pool_take(void);
 void     cq_pool_give(uint32_t q);      /* caller guarantees q is back in |0> */
 uint32_t cq_pool_live(void);            /* indices currently taken */
@@ -36,6 +43,12 @@ uint32_t cq_pool_minted(void);          /* distinct indices ever handed out */
 void cq_x     (cq_bit *t);
 void cq_cx    (const cq_bit *c, cq_bit *t);
 void cq_ccx   (const cq_bit *a, const cq_bit *b, cq_bit *t);
+/* cq_ccx for a caller that undoes it later with cq_and_undo (a tape): where a CCX is emitted and t is a
+ * classical ZERO, t takes a fresh qubit by and__body instead and 1 is returned; else as cq_ccx, 0.
+ * cq_and_undo: and__adj, t back to the pool and a classical ZERO again (it holds a AND b: the caller
+ * reversed everything after the cq_and). */
+int  cq_and     (const cq_bit *a, const cq_bit *b, cq_bit *t);
+void cq_and_undo(const cq_bit *a, const cq_bit *b, cq_bit *t);
 void cq_ry    (double theta, cq_bit *t);
 void cq_ry_ctl(double theta, const cq_bit *c, cq_bit *t);
 void cq_rz    (double theta, cq_bit *t);

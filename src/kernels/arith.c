@@ -51,7 +51,8 @@ static void arith(int op, int kind, int32_t o, const int32_t *args, uint32_t w) 
 
 #define ARITH_K_(name, OP) \
     void cq_k_##name##_ripple(int32_t o, const int32_t *a, uint32_t w) { arith(OP, CQ_ADDER_RIPPLE, o, a, w); } \
-    void cq_k_##name##_lookahead(int32_t o, const int32_t *a, uint32_t w) { arith(OP, CQ_ADDER_LOOKAHEAD, o, a, w); }
+    void cq_k_##name##_lookahead(int32_t o, const int32_t *a, uint32_t w) { arith(OP, CQ_ADDER_LOOKAHEAD, o, a, w); } \
+    void cq_k_##name##_ripple_and(int32_t o, const int32_t *a, uint32_t w) { arith(OP, CQ_ADDER_RIPPLE_AND, o, a, w); }
 ARITH_K_(add, ADD)
 ARITH_K_(sub, SUB)
 ARITH_K_(uadd_overflow, UADDO)

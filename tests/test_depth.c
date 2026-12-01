@@ -36,14 +36,15 @@ int main(void) {
     /* Re-measure the registry; the linked table must be the minimum at every (op, width). */
     FILE *cf = tmpfile(), *md = tmpfile();
     assert(cf && md);
-    uint8_t ch[CQ_KOP_COUNT][CQ_NWIDTHS];
+    static uint8_t ch[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS];
     assert(depth_generate(cf, md, ch) == 0);
+    for (int r = 0; r < CQ_RANKS; r++)
     for (int op = 0; op < CQ_KOP_COUNT; op++)
         for (int wi = 0; wi < CQ_NWIDTHS; wi++)
-            if (ch[op][wi] != cq_kernel_choice[op][wi]) {
-                fprintf(stderr, "depth: %s at i%u ships candidate %u, the minimum is %u (%s); regenerate: " REGEN "\n",
-                        cq_kernel_ops[op].name, cq_kernel_widths[wi], cq_kernel_choice[op][wi], ch[op][wi],
-                        cq_kernel_ops[op].cand[ch[op][wi]].name);
+            if (ch[r][op][wi] != cq_kernel_choice[r][op][wi]) {
+                fprintf(stderr, "depth: rank %d: %s at i%u ships candidate %u, the minimum is %u (%s); regenerate: " REGEN "\n",
+                        r, cq_kernel_ops[op].name, cq_kernel_widths[wi], cq_kernel_choice[r][op][wi], ch[r][op][wi],
+                        cq_kernel_ops[op].cand[ch[r][op][wi]].name);
                 abort();
             }
     same_as_file(cf, CQ_SOURCE_DIR "/src/kernels/kernel_choice.c");

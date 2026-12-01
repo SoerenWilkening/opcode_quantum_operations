@@ -97,7 +97,7 @@ void cq_cmp(int kind, cq_tape *t, int pred, const cq_bit *a, const cq_bit *b, ui
      * that need no carry go first, so they run beside the adder. */
     gx(t, rec, f);
     if (pred == CQ_CMP_SLT) { gcx(t, rec, &a[n - 1], f); gcx(t, rec, &b[n - 1], f); }
-    cq_sum r = cq_adder(kind, t, a, b, 1, &one, n, CQ_ADD_COUT);
+    cq_sum r = cq_adder(kind == CQ_CMP_RIPPLE_AND ? CQ_ADDER_RIPPLE_AND : kind, t, a, b, 1, &one, n, CQ_ADD_COUT);
     gcx(t, rec, &r.c[n], f);
 }
 
@@ -141,7 +141,8 @@ static void icmp(int kind, int pred, int swap, int neg, int32_t o, const int32_t
 #define ICMP_ORD_K_(p, base, swap, neg) \
     void cq_k_icmp_##p##_ripple(int32_t o, const int32_t *a, uint32_t w) { icmp(CQ_CMP_RIPPLE, base, swap, neg, o, a, w); } \
     void cq_k_icmp_##p##_lookahead(int32_t o, const int32_t *a, uint32_t w) { icmp(CQ_CMP_LOOKAHEAD, base, swap, neg, o, a, w); } \
-    void cq_k_icmp_##p##_tree(int32_t o, const int32_t *a, uint32_t w) { icmp(CQ_CMP_TREE, base, swap, neg, o, a, w); }
+    void cq_k_icmp_##p##_tree(int32_t o, const int32_t *a, uint32_t w) { icmp(CQ_CMP_TREE, base, swap, neg, o, a, w); } \
+    void cq_k_icmp_##p##_ripple_and(int32_t o, const int32_t *a, uint32_t w) { icmp(CQ_CMP_RIPPLE_AND, base, swap, neg, o, a, w); }
 CQ_ICMP_EQ_PREDS(ICMP_EQ_K_)
 CQ_ICMP_ORD_PREDS(ICMP_ORD_K_)
 
@@ -170,7 +171,7 @@ static void minmax(int ck, int sk, int pred, int max, int32_t o, const int32_t *
     void cq_k_##name##_##cn##_fanout(int32_t o, const int32_t *a, uint32_t w) { minmax(ck, CQ_SEL_DIFF_FANOUT, base, max, o, a, w); }
 #define MINMAX_K_(name, base, max) \
     MINMAX_K2_(name, base, max, CQ_CMP_RIPPLE, ripple) MINMAX_K2_(name, base, max, CQ_CMP_LOOKAHEAD, lookahead) \
-    MINMAX_K2_(name, base, max, CQ_CMP_TREE, tree)
+    MINMAX_K2_(name, base, max, CQ_CMP_TREE, tree) MINMAX_K2_(name, base, max, CQ_CMP_RIPPLE_AND, ripple_and)
 CQ_MINMAX_OPS(MINMAX_K_)
 
 /* |a| = (a ^ s) + s, s the sign: a conditional negate; abs(INT_MIN) = INT_MIN falls out (ABI §2.7).
@@ -190,3 +191,5 @@ void cq_k_abs_ripple(int32_t o, const int32_t *a, uint32_t w) { abs_(CQ_ADDER_RI
 void cq_k_abs_ripple_fanout(int32_t o, const int32_t *a, uint32_t w) { abs_(CQ_ADDER_RIPPLE, 1, o, a, w); }
 void cq_k_abs_lookahead(int32_t o, const int32_t *a, uint32_t w) { abs_(CQ_ADDER_LOOKAHEAD, 0, o, a, w); }
 void cq_k_abs_lookahead_fanout(int32_t o, const int32_t *a, uint32_t w) { abs_(CQ_ADDER_LOOKAHEAD, 1, o, a, w); }
+void cq_k_abs_ripple_and(int32_t o, const int32_t *a, uint32_t w) { abs_(CQ_ADDER_RIPPLE_AND, 0, o, a, w); }
+void cq_k_abs_ripple_and_fanout(int32_t o, const int32_t *a, uint32_t w) { abs_(CQ_ADDER_RIPPLE_AND, 1, o, a, w); }

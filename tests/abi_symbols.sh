@@ -65,8 +65,8 @@ printf '%s\n' "$OUT" > "$T/out"
 cat "$T/all_def" "$T/exp_all" | sort -u | grep -Ef "$T/out" | grep -vxE 'cqrt_rz_i1|cqrt_qram_alloc_i8' > "$T/x"
 [ -s "$T/x" ] && bad "out-of-scope or retired names defined or expected" "$T/x"
 
-# 4. The seven operations: not defined by the archive, referenced, and nothing else of QIR.
-SEVEN='__quantum__qis__x__body __quantum__qis__cnot__body __quantum__qis__ccx__body __quantum__qis__ry__body __quantum__qis__ry__ctl __quantum__qis__rz__body __quantum__qis__m__body'
+# 4. The seven operations and the temporary AND pair (cq_gates.h): not defined by the archive, referenced, and nothing else of QIR.
+SEVEN='__quantum__qis__x__body __quantum__qis__cnot__body __quantum__qis__ccx__body __quantum__qis__and__body __quantum__qis__and__adj __quantum__qis__ry__body __quantum__qis__ry__ctl __quantum__qis__rz__body __quantum__qis__m__body'
 printf '%s\n' $SEVEN | sort > "$T/seven"
 grep '^__quantum__' "$T/all_def" > "$T/x"; [ -s "$T/x" ] && bad "__quantum__* defined in the archives" "$T/x"
 awk '$2 == "U" && $3 ~ /^__quantum__/ { print $3 }' "$T/lib" | sort -u > "$T/qref"

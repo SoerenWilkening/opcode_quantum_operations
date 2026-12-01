@@ -237,6 +237,35 @@ int main(void) {
         assert(b1[63].kind == 0 && b1[64].kind == 1);
         cq_rail_free(h1);
     }
+    {   /* CQ_RANK_QEC: bit-sliced indices; a Toffoli onto data is AND, CX, AND uncompute on a work bit beside the controls. */
+        enum { S = CQ_SLICE_LANES };
+        uint32_t live = cq_pool_live();
+        if (live) puts("test_emit: qubits still taken, QEC rank not tested");
+        else {
+            cq_replay_reset();
+            cq_rank_set(CQ_RANK_QEC);
+            int32_t ha = cq_rail_alloc(4, NULL), hb = cq_rail_alloc(4, NULL);
+            cq_bit *a = cq_rail_bits(ha), *b = cq_rail_bits(hb), t = cq_bit_const(0), u = cq_bit_const(0), w = cq_bit_const(0);
+            for (uint32_t i = 0; i < 4; i++) cq_get_qubit(&a[i]);
+            for (uint32_t i = 0; i < 4; i++) cq_get_qubit(&b[i]);
+            for (uint32_t i = 0; i < 4; i++) assert(a[i].q == i * S && b[i].q == i * S + 1);   /* bit i of both: neighbours */
+            cq_ccx(&a[1], &b[1], &t);                           /* t and the work bit in block 1 */
+            assert(t.q == S + 2 && cq_replay_max_index() == S + 3);
+            assert(cq_replay_gates_of(CQ_G_AND) == 1 && cq_replay_gates_of(CQ_G_CNOT) == 1 &&
+                   cq_replay_gates_of(CQ_G_AND_ADJ) == 1 && !cq_replay_gates_of(CQ_G_CCX));
+            cq_ccx(&a[0], &a[2], &u);                           /* controls of blocks 0 and 2: between them */
+            assert(u.q / S == 1);
+            assert(cq_and(&a[3], &b[3], &w) == 1 && w.q == 3 * S + 2 && cq_replay_gates_of(CQ_G_AND) == 3);
+            cq_and_undo(&a[3], &b[3], &w);
+            assert(w.kind == CQ_BIT_ZERO && w.q == 3);           /* classical again, and it remembers its block */
+            cq_measure_bit(&t); cq_measure_bit(&u);
+            cq_rail_free(ha); cq_rail_free(hb);
+            assert(cq_pool_live() == 0);
+            cq_rank_set(CQ_RANK_DEPTH);
+            assert(cq_pool_take() == 0);                        /* dense again */
+            cq_pool_give(0);
+        }
+    }
     puts("test_emit: ok");
     return 0;
 }

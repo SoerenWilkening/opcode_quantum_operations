@@ -2,7 +2,8 @@
  * Measurements: docs/DEPTH.md. Regenerate: cmake --build <build> --target depth_tables */
 #include "kernels.h"
 
-const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
+const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
+{ /* CQ_RANK_DEPTH: least depth */
     { /* parity */
         0, /* i1 chain */
         0, /* i3 chain */
@@ -412,7 +413,7 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         1, /* i200 lookahead */
     },
     { /* uadd_sat */
-        0, /* i1 ripple */
+        2, /* i1 ripple_and */
         0, /* i3 ripple */
         0, /* i4 ripple */
         0, /* i5 ripple */
@@ -901,7 +902,7 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         2, /* i15 radix4_lookahead */
         3, /* i16 radix8_lookahead */
         3, /* i17 radix8_lookahead */
-        3, /* i24 radix8_lookahead */
+        4, /* i24 goldschmidt_dadda */
         4, /* i26 goldschmidt_dadda */
         4, /* i28 goldschmidt_dadda */
         4, /* i29 goldschmidt_dadda */
@@ -1737,4 +1738,1741 @@ const uint8_t cq_kernel_choice[CQ_KOP_COUNT][CQ_NWIDTHS] = {
         0, /* i128: not defined */
         0, /* i200: not defined */
     },
+},
+{ /* CQ_RANK_QEC: fewest T-consuming operations */
+    { /* parity */
+        0, /* i1 chain */
+        0, /* i3 chain */
+        0, /* i4 chain */
+        0, /* i5 chain */
+        0, /* i6 chain */
+        0, /* i7 chain */
+        1, /* i8 tree_inplace */
+        1, /* i10 tree_inplace */
+        1, /* i13 tree_inplace */
+        1, /* i14 tree_inplace */
+        1, /* i15 tree_inplace */
+        1, /* i16 tree_inplace */
+        1, /* i17 tree_inplace */
+        1, /* i24 tree_inplace */
+        1, /* i26 tree_inplace */
+        1, /* i28 tree_inplace */
+        1, /* i29 tree_inplace */
+        1, /* i31 tree_inplace */
+        1, /* i32 tree_inplace */
+        1, /* i33 tree_inplace */
+        1, /* i40 tree_inplace */
+        1, /* i43 tree_inplace */
+        1, /* i48 tree_inplace */
+        1, /* i50 tree_inplace */
+        1, /* i56 tree_inplace */
+        1, /* i63 tree_inplace */
+        1, /* i64 tree_inplace */
+        1, /* i80 tree_inplace */
+        1, /* i100 tree_inplace */
+        1, /* i112 tree_inplace */
+        1, /* i128 tree_inplace */
+        1, /* i200 tree_inplace */
+    },
+    { /* bswap */
+        0, /* i1: not defined */
+        0, /* i3: not defined */
+        0, /* i4: not defined */
+        0, /* i5: not defined */
+        0, /* i6: not defined */
+        0, /* i7: not defined */
+        0, /* i8: not defined */
+        0, /* i10: not defined */
+        0, /* i13: not defined */
+        0, /* i14: not defined */
+        0, /* i15: not defined */
+        0, /* i16 wiring */
+        0, /* i17: not defined */
+        0, /* i24: not defined */
+        0, /* i26: not defined */
+        0, /* i28: not defined */
+        0, /* i29: not defined */
+        0, /* i31: not defined */
+        0, /* i32 wiring */
+        0, /* i33: not defined */
+        0, /* i40: not defined */
+        0, /* i43: not defined */
+        0, /* i48 wiring */
+        0, /* i50: not defined */
+        0, /* i56: not defined */
+        0, /* i63: not defined */
+        0, /* i64 wiring */
+        0, /* i80 wiring */
+        0, /* i100: not defined */
+        0, /* i112 wiring */
+        0, /* i128 wiring */
+        0, /* i200: not defined */
+    },
+    { /* bitreverse */
+        0, /* i1 wiring */
+        0, /* i3 wiring */
+        0, /* i4 wiring */
+        0, /* i5 wiring */
+        0, /* i6 wiring */
+        0, /* i7 wiring */
+        0, /* i8 wiring */
+        0, /* i10 wiring */
+        0, /* i13 wiring */
+        0, /* i14 wiring */
+        0, /* i15 wiring */
+        0, /* i16 wiring */
+        0, /* i17 wiring */
+        0, /* i24 wiring */
+        0, /* i26 wiring */
+        0, /* i28 wiring */
+        0, /* i29 wiring */
+        0, /* i31 wiring */
+        0, /* i32 wiring */
+        0, /* i33 wiring */
+        0, /* i40 wiring */
+        0, /* i43 wiring */
+        0, /* i48 wiring */
+        0, /* i50 wiring */
+        0, /* i56 wiring */
+        0, /* i63 wiring */
+        0, /* i64 wiring */
+        0, /* i80 wiring */
+        0, /* i100 wiring */
+        0, /* i112 wiring */
+        0, /* i128 wiring */
+        0, /* i200 wiring */
+    },
+    { /* zext */
+        0, /* i1: not defined */
+        0, /* i3 wiring */
+        0, /* i4 wiring */
+        0, /* i5 wiring */
+        0, /* i6 wiring */
+        0, /* i7 wiring */
+        0, /* i8 wiring */
+        0, /* i10 wiring */
+        0, /* i13 wiring */
+        0, /* i14 wiring */
+        0, /* i15 wiring */
+        0, /* i16 wiring */
+        0, /* i17 wiring */
+        0, /* i24 wiring */
+        0, /* i26 wiring */
+        0, /* i28 wiring */
+        0, /* i29 wiring */
+        0, /* i31 wiring */
+        0, /* i32 wiring */
+        0, /* i33 wiring */
+        0, /* i40 wiring */
+        0, /* i43 wiring */
+        0, /* i48 wiring */
+        0, /* i50 wiring */
+        0, /* i56 wiring */
+        0, /* i63 wiring */
+        0, /* i64 wiring */
+        0, /* i80 wiring */
+        0, /* i100 wiring */
+        0, /* i112 wiring */
+        0, /* i128 wiring */
+        0, /* i200 wiring */
+    },
+    { /* sext */
+        0, /* i1: not defined */
+        0, /* i3 chain */
+        0, /* i4 chain */
+        0, /* i5 chain */
+        1, /* i6 fanout_tree */
+        1, /* i7 fanout_tree */
+        1, /* i8 fanout_tree */
+        1, /* i10 fanout_tree */
+        1, /* i13 fanout_tree */
+        1, /* i14 fanout_tree */
+        1, /* i15 fanout_tree */
+        1, /* i16 fanout_tree */
+        1, /* i17 fanout_tree */
+        1, /* i24 fanout_tree */
+        1, /* i26 fanout_tree */
+        1, /* i28 fanout_tree */
+        1, /* i29 fanout_tree */
+        1, /* i31 fanout_tree */
+        1, /* i32 fanout_tree */
+        1, /* i33 fanout_tree */
+        1, /* i40 fanout_tree */
+        1, /* i43 fanout_tree */
+        1, /* i48 fanout_tree */
+        1, /* i50 fanout_tree */
+        1, /* i56 fanout_tree */
+        1, /* i63 fanout_tree */
+        1, /* i64 fanout_tree */
+        1, /* i80 fanout_tree */
+        1, /* i100 fanout_tree */
+        1, /* i112 fanout_tree */
+        1, /* i128 fanout_tree */
+        1, /* i200 fanout_tree */
+    },
+    { /* trunc */
+        0, /* i1 wiring */
+        0, /* i3 wiring */
+        0, /* i4 wiring */
+        0, /* i5 wiring */
+        0, /* i6 wiring */
+        0, /* i7 wiring */
+        0, /* i8 wiring */
+        0, /* i10 wiring */
+        0, /* i13 wiring */
+        0, /* i14 wiring */
+        0, /* i15 wiring */
+        0, /* i16 wiring */
+        0, /* i17 wiring */
+        0, /* i24 wiring */
+        0, /* i26 wiring */
+        0, /* i28 wiring */
+        0, /* i29 wiring */
+        0, /* i31 wiring */
+        0, /* i32 wiring */
+        0, /* i33 wiring */
+        0, /* i40 wiring */
+        0, /* i43 wiring */
+        0, /* i48 wiring */
+        0, /* i50 wiring */
+        0, /* i56 wiring */
+        0, /* i63 wiring */
+        0, /* i64 wiring */
+        0, /* i80 wiring */
+        0, /* i100 wiring */
+        0, /* i112 wiring */
+        0, /* i128 wiring */
+        0, /* i200: not defined */
+    },
+    { /* add */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* sub */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* uadd_overflow */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* sadd_overflow */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* usub_overflow */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* ssub_overflow */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* uadd_sat */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* sadd_sat */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* usub_sat */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* ssub_sat */
+        0, /* i1 ripple */
+        2, /* i3 ripple_and */
+        2, /* i4 ripple_and */
+        2, /* i5 ripple_and */
+        2, /* i6 ripple_and */
+        2, /* i7 ripple_and */
+        2, /* i8 ripple_and */
+        2, /* i10 ripple_and */
+        2, /* i13 ripple_and */
+        2, /* i14 ripple_and */
+        2, /* i15 ripple_and */
+        2, /* i16 ripple_and */
+        2, /* i17 ripple_and */
+        2, /* i24 ripple_and */
+        2, /* i26 ripple_and */
+        2, /* i28 ripple_and */
+        2, /* i29 ripple_and */
+        2, /* i31 ripple_and */
+        2, /* i32 ripple_and */
+        2, /* i33 ripple_and */
+        2, /* i40 ripple_and */
+        2, /* i43 ripple_and */
+        2, /* i48 ripple_and */
+        2, /* i50 ripple_and */
+        2, /* i56 ripple_and */
+        2, /* i63 ripple_and */
+        2, /* i64 ripple_and */
+        2, /* i80 ripple_and */
+        2, /* i100 ripple_and */
+        2, /* i112 ripple_and */
+        2, /* i128 ripple_and */
+        2, /* i200 ripple_and */
+    },
+    { /* and */
+        0, /* i1 ccx */
+        0, /* i3 ccx */
+        0, /* i4 ccx */
+        0, /* i5 ccx */
+        0, /* i6 ccx */
+        0, /* i7 ccx */
+        0, /* i8 ccx */
+        0, /* i10 ccx */
+        0, /* i13 ccx */
+        0, /* i14 ccx */
+        0, /* i15 ccx */
+        0, /* i16 ccx */
+        0, /* i17 ccx */
+        0, /* i24 ccx */
+        0, /* i26 ccx */
+        0, /* i28 ccx */
+        0, /* i29 ccx */
+        0, /* i31 ccx */
+        0, /* i32 ccx */
+        0, /* i33 ccx */
+        0, /* i40 ccx */
+        0, /* i43 ccx */
+        0, /* i48 ccx */
+        0, /* i50 ccx */
+        0, /* i56 ccx */
+        0, /* i63 ccx */
+        0, /* i64 ccx */
+        0, /* i80 ccx */
+        0, /* i100 ccx */
+        0, /* i112 ccx */
+        0, /* i128 ccx */
+        0, /* i200 ccx */
+    },
+    { /* or */
+        0, /* i1 cx_cx_ccx */
+        0, /* i3 cx_cx_ccx */
+        0, /* i4 cx_cx_ccx */
+        0, /* i5 cx_cx_ccx */
+        0, /* i6 cx_cx_ccx */
+        0, /* i7 cx_cx_ccx */
+        0, /* i8 cx_cx_ccx */
+        0, /* i10 cx_cx_ccx */
+        0, /* i13 cx_cx_ccx */
+        0, /* i14 cx_cx_ccx */
+        0, /* i15 cx_cx_ccx */
+        0, /* i16 cx_cx_ccx */
+        0, /* i17 cx_cx_ccx */
+        0, /* i24 cx_cx_ccx */
+        0, /* i26 cx_cx_ccx */
+        0, /* i28 cx_cx_ccx */
+        0, /* i29 cx_cx_ccx */
+        0, /* i31 cx_cx_ccx */
+        0, /* i32 cx_cx_ccx */
+        0, /* i33 cx_cx_ccx */
+        0, /* i40 cx_cx_ccx */
+        0, /* i43 cx_cx_ccx */
+        0, /* i48 cx_cx_ccx */
+        0, /* i50 cx_cx_ccx */
+        0, /* i56 cx_cx_ccx */
+        0, /* i63 cx_cx_ccx */
+        0, /* i64 cx_cx_ccx */
+        0, /* i80 cx_cx_ccx */
+        0, /* i100 cx_cx_ccx */
+        0, /* i112 cx_cx_ccx */
+        0, /* i128 cx_cx_ccx */
+        0, /* i200 cx_cx_ccx */
+    },
+    { /* xor */
+        0, /* i1 cx_cx */
+        0, /* i3 cx_cx */
+        0, /* i4 cx_cx */
+        0, /* i5 cx_cx */
+        0, /* i6 cx_cx */
+        0, /* i7 cx_cx */
+        0, /* i8 cx_cx */
+        0, /* i10 cx_cx */
+        0, /* i13 cx_cx */
+        0, /* i14 cx_cx */
+        0, /* i15 cx_cx */
+        0, /* i16 cx_cx */
+        0, /* i17 cx_cx */
+        0, /* i24 cx_cx */
+        0, /* i26 cx_cx */
+        0, /* i28 cx_cx */
+        0, /* i29 cx_cx */
+        0, /* i31 cx_cx */
+        0, /* i32 cx_cx */
+        0, /* i33 cx_cx */
+        0, /* i40 cx_cx */
+        0, /* i43 cx_cx */
+        0, /* i48 cx_cx */
+        0, /* i50 cx_cx */
+        0, /* i56 cx_cx */
+        0, /* i63 cx_cx */
+        0, /* i64 cx_cx */
+        0, /* i80 cx_cx */
+        0, /* i100 cx_cx */
+        0, /* i112 cx_cx */
+        0, /* i128 cx_cx */
+        0, /* i200 cx_cx */
+    },
+    { /* shl */
+        0, /* i1 barrel */
+        1, /* i3 barrel_fanout */
+        1, /* i4 barrel_fanout */
+        2, /* i5 barrel_fanout_fold */
+        2, /* i6 barrel_fanout_fold */
+        2, /* i7 barrel_fanout_fold */
+        1, /* i8 barrel_fanout */
+        2, /* i10 barrel_fanout_fold */
+        2, /* i13 barrel_fanout_fold */
+        2, /* i14 barrel_fanout_fold */
+        2, /* i15 barrel_fanout_fold */
+        1, /* i16 barrel_fanout */
+        2, /* i17 barrel_fanout_fold */
+        2, /* i24 barrel_fanout_fold */
+        2, /* i26 barrel_fanout_fold */
+        2, /* i28 barrel_fanout_fold */
+        2, /* i29 barrel_fanout_fold */
+        2, /* i31 barrel_fanout_fold */
+        1, /* i32 barrel_fanout */
+        2, /* i33 barrel_fanout_fold */
+        2, /* i40 barrel_fanout_fold */
+        2, /* i43 barrel_fanout_fold */
+        2, /* i48 barrel_fanout_fold */
+        2, /* i50 barrel_fanout_fold */
+        2, /* i56 barrel_fanout_fold */
+        2, /* i63 barrel_fanout_fold */
+        1, /* i64 barrel_fanout */
+        2, /* i80 barrel_fanout_fold */
+        2, /* i100 barrel_fanout_fold */
+        2, /* i112 barrel_fanout_fold */
+        1, /* i128 barrel_fanout */
+        2, /* i200 barrel_fanout_fold */
+    },
+    { /* lshr */
+        0, /* i1 barrel */
+        1, /* i3 barrel_fanout */
+        1, /* i4 barrel_fanout */
+        2, /* i5 barrel_fanout_fold */
+        2, /* i6 barrel_fanout_fold */
+        2, /* i7 barrel_fanout_fold */
+        1, /* i8 barrel_fanout */
+        2, /* i10 barrel_fanout_fold */
+        2, /* i13 barrel_fanout_fold */
+        2, /* i14 barrel_fanout_fold */
+        2, /* i15 barrel_fanout_fold */
+        1, /* i16 barrel_fanout */
+        2, /* i17 barrel_fanout_fold */
+        2, /* i24 barrel_fanout_fold */
+        2, /* i26 barrel_fanout_fold */
+        2, /* i28 barrel_fanout_fold */
+        2, /* i29 barrel_fanout_fold */
+        2, /* i31 barrel_fanout_fold */
+        1, /* i32 barrel_fanout */
+        2, /* i33 barrel_fanout_fold */
+        2, /* i40 barrel_fanout_fold */
+        2, /* i43 barrel_fanout_fold */
+        2, /* i48 barrel_fanout_fold */
+        2, /* i50 barrel_fanout_fold */
+        2, /* i56 barrel_fanout_fold */
+        2, /* i63 barrel_fanout_fold */
+        1, /* i64 barrel_fanout */
+        2, /* i80 barrel_fanout_fold */
+        2, /* i100 barrel_fanout_fold */
+        2, /* i112 barrel_fanout_fold */
+        1, /* i128 barrel_fanout */
+        2, /* i200 barrel_fanout_fold */
+    },
+    { /* ashr */
+        0, /* i1 barrel */
+        1, /* i3 barrel_fanout */
+        1, /* i4 barrel_fanout */
+        2, /* i5 barrel_fanout_fold */
+        2, /* i6 barrel_fanout_fold */
+        2, /* i7 barrel_fanout_fold */
+        1, /* i8 barrel_fanout */
+        2, /* i10 barrel_fanout_fold */
+        2, /* i13 barrel_fanout_fold */
+        2, /* i14 barrel_fanout_fold */
+        2, /* i15 barrel_fanout_fold */
+        1, /* i16 barrel_fanout */
+        2, /* i17 barrel_fanout_fold */
+        2, /* i24 barrel_fanout_fold */
+        2, /* i26 barrel_fanout_fold */
+        2, /* i28 barrel_fanout_fold */
+        2, /* i29 barrel_fanout_fold */
+        2, /* i31 barrel_fanout_fold */
+        1, /* i32 barrel_fanout */
+        2, /* i33 barrel_fanout_fold */
+        2, /* i40 barrel_fanout_fold */
+        2, /* i43 barrel_fanout_fold */
+        2, /* i48 barrel_fanout_fold */
+        2, /* i50 barrel_fanout_fold */
+        2, /* i56 barrel_fanout_fold */
+        2, /* i63 barrel_fanout_fold */
+        1, /* i64 barrel_fanout */
+        2, /* i80 barrel_fanout_fold */
+        2, /* i100 barrel_fanout_fold */
+        2, /* i112 barrel_fanout_fold */
+        1, /* i128 barrel_fanout */
+        2, /* i200 barrel_fanout_fold */
+    },
+    { /* fshl */
+        0, /* i1 barrel */
+        1, /* i3 barrel_fanout */
+        1, /* i4 barrel_fanout */
+        2, /* i5 barrel_fanout_fold */
+        2, /* i6 barrel_fanout_fold */
+        2, /* i7 barrel_fanout_fold */
+        1, /* i8 barrel_fanout */
+        2, /* i10 barrel_fanout_fold */
+        2, /* i13 barrel_fanout_fold */
+        2, /* i14 barrel_fanout_fold */
+        2, /* i15 barrel_fanout_fold */
+        1, /* i16 barrel_fanout */
+        2, /* i17 barrel_fanout_fold */
+        2, /* i24 barrel_fanout_fold */
+        2, /* i26 barrel_fanout_fold */
+        2, /* i28 barrel_fanout_fold */
+        2, /* i29 barrel_fanout_fold */
+        2, /* i31 barrel_fanout_fold */
+        1, /* i32 barrel_fanout */
+        2, /* i33 barrel_fanout_fold */
+        2, /* i40 barrel_fanout_fold */
+        2, /* i43 barrel_fanout_fold */
+        2, /* i48 barrel_fanout_fold */
+        2, /* i50 barrel_fanout_fold */
+        2, /* i56 barrel_fanout_fold */
+        2, /* i63 barrel_fanout_fold */
+        1, /* i64 barrel_fanout */
+        2, /* i80 barrel_fanout_fold */
+        2, /* i100 barrel_fanout_fold */
+        2, /* i112 barrel_fanout_fold */
+        1, /* i128 barrel_fanout */
+        2, /* i200 barrel_fanout_fold */
+    },
+    { /* fshr */
+        0, /* i1 barrel */
+        1, /* i3 barrel_fanout */
+        1, /* i4 barrel_fanout */
+        2, /* i5 barrel_fanout_fold */
+        2, /* i6 barrel_fanout_fold */
+        2, /* i7 barrel_fanout_fold */
+        1, /* i8 barrel_fanout */
+        2, /* i10 barrel_fanout_fold */
+        2, /* i13 barrel_fanout_fold */
+        2, /* i14 barrel_fanout_fold */
+        2, /* i15 barrel_fanout_fold */
+        1, /* i16 barrel_fanout */
+        2, /* i17 barrel_fanout_fold */
+        2, /* i24 barrel_fanout_fold */
+        2, /* i26 barrel_fanout_fold */
+        2, /* i28 barrel_fanout_fold */
+        2, /* i29 barrel_fanout_fold */
+        2, /* i31 barrel_fanout_fold */
+        1, /* i32 barrel_fanout */
+        2, /* i33 barrel_fanout_fold */
+        2, /* i40 barrel_fanout_fold */
+        2, /* i43 barrel_fanout_fold */
+        2, /* i48 barrel_fanout_fold */
+        2, /* i50 barrel_fanout_fold */
+        2, /* i56 barrel_fanout_fold */
+        2, /* i63 barrel_fanout_fold */
+        1, /* i64 barrel_fanout */
+        2, /* i80 barrel_fanout_fold */
+        2, /* i100 barrel_fanout_fold */
+        2, /* i112 barrel_fanout_fold */
+        1, /* i128 barrel_fanout */
+        2, /* i200 barrel_fanout_fold */
+    },
+    { /* udiv */
+        0, /* i1 restoring_ripple */
+        5, /* i3 restoring_ripple_and */
+        5, /* i4 restoring_ripple_and */
+        5, /* i5 restoring_ripple_and */
+        5, /* i6 restoring_ripple_and */
+        5, /* i7 restoring_ripple_and */
+        5, /* i8 restoring_ripple_and */
+        5, /* i10 restoring_ripple_and */
+        5, /* i13 restoring_ripple_and */
+        5, /* i14 restoring_ripple_and */
+        5, /* i15 restoring_ripple_and */
+        5, /* i16 restoring_ripple_and */
+        5, /* i17 restoring_ripple_and */
+        5, /* i24 restoring_ripple_and */
+        5, /* i26 restoring_ripple_and */
+        5, /* i28 restoring_ripple_and */
+        5, /* i29 restoring_ripple_and */
+        5, /* i31 restoring_ripple_and */
+        5, /* i32 restoring_ripple_and */
+        5, /* i33 restoring_ripple_and */
+        5, /* i40 restoring_ripple_and */
+        5, /* i43 restoring_ripple_and */
+        5, /* i48 restoring_ripple_and */
+        5, /* i50 restoring_ripple_and */
+        5, /* i56 restoring_ripple_and */
+        5, /* i63 restoring_ripple_and */
+        5, /* i64 restoring_ripple_and */
+        5, /* i80 restoring_ripple_and */
+        5, /* i100 restoring_ripple_and */
+        5, /* i112 restoring_ripple_and */
+        5, /* i128 restoring_ripple_and */
+        5, /* i200 restoring_ripple_and */
+    },
+    { /* urem */
+        0, /* i1 restoring_ripple */
+        5, /* i3 restoring_ripple_and */
+        5, /* i4 restoring_ripple_and */
+        5, /* i5 restoring_ripple_and */
+        5, /* i6 restoring_ripple_and */
+        5, /* i7 restoring_ripple_and */
+        5, /* i8 restoring_ripple_and */
+        5, /* i10 restoring_ripple_and */
+        5, /* i13 restoring_ripple_and */
+        5, /* i14 restoring_ripple_and */
+        5, /* i15 restoring_ripple_and */
+        5, /* i16 restoring_ripple_and */
+        5, /* i17 restoring_ripple_and */
+        5, /* i24 restoring_ripple_and */
+        5, /* i26 restoring_ripple_and */
+        5, /* i28 restoring_ripple_and */
+        5, /* i29 restoring_ripple_and */
+        5, /* i31 restoring_ripple_and */
+        5, /* i32 restoring_ripple_and */
+        5, /* i33 restoring_ripple_and */
+        5, /* i40 restoring_ripple_and */
+        5, /* i43 restoring_ripple_and */
+        5, /* i48 restoring_ripple_and */
+        5, /* i50 restoring_ripple_and */
+        5, /* i56 restoring_ripple_and */
+        5, /* i63 restoring_ripple_and */
+        5, /* i64 restoring_ripple_and */
+        5, /* i80 restoring_ripple_and */
+        5, /* i100 restoring_ripple_and */
+        5, /* i112 restoring_ripple_and */
+        5, /* i128 restoring_ripple_and */
+        5, /* i200 restoring_ripple_and */
+    },
+    { /* sdiv */
+        0, /* i1 restoring_ripple */
+        5, /* i3 restoring_ripple_and */
+        5, /* i4 restoring_ripple_and */
+        5, /* i5 restoring_ripple_and */
+        5, /* i6 restoring_ripple_and */
+        5, /* i7 restoring_ripple_and */
+        5, /* i8 restoring_ripple_and */
+        5, /* i10 restoring_ripple_and */
+        5, /* i13 restoring_ripple_and */
+        5, /* i14 restoring_ripple_and */
+        5, /* i15 restoring_ripple_and */
+        5, /* i16 restoring_ripple_and */
+        5, /* i17 restoring_ripple_and */
+        5, /* i24 restoring_ripple_and */
+        5, /* i26 restoring_ripple_and */
+        5, /* i28 restoring_ripple_and */
+        5, /* i29 restoring_ripple_and */
+        5, /* i31 restoring_ripple_and */
+        5, /* i32 restoring_ripple_and */
+        5, /* i33 restoring_ripple_and */
+        5, /* i40 restoring_ripple_and */
+        5, /* i43 restoring_ripple_and */
+        5, /* i48 restoring_ripple_and */
+        5, /* i50 restoring_ripple_and */
+        5, /* i56 restoring_ripple_and */
+        5, /* i63 restoring_ripple_and */
+        5, /* i64 restoring_ripple_and */
+        5, /* i80 restoring_ripple_and */
+        5, /* i100 restoring_ripple_and */
+        5, /* i112 restoring_ripple_and */
+        5, /* i128 restoring_ripple_and */
+        5, /* i200 restoring_ripple_and */
+    },
+    { /* srem */
+        0, /* i1 restoring_ripple */
+        5, /* i3 restoring_ripple_and */
+        5, /* i4 restoring_ripple_and */
+        5, /* i5 restoring_ripple_and */
+        5, /* i6 restoring_ripple_and */
+        5, /* i7 restoring_ripple_and */
+        5, /* i8 restoring_ripple_and */
+        5, /* i10 restoring_ripple_and */
+        5, /* i13 restoring_ripple_and */
+        5, /* i14 restoring_ripple_and */
+        5, /* i15 restoring_ripple_and */
+        5, /* i16 restoring_ripple_and */
+        5, /* i17 restoring_ripple_and */
+        5, /* i24 restoring_ripple_and */
+        5, /* i26 restoring_ripple_and */
+        5, /* i28 restoring_ripple_and */
+        5, /* i29 restoring_ripple_and */
+        5, /* i31 restoring_ripple_and */
+        5, /* i32 restoring_ripple_and */
+        5, /* i33 restoring_ripple_and */
+        5, /* i40 restoring_ripple_and */
+        5, /* i43 restoring_ripple_and */
+        5, /* i48 restoring_ripple_and */
+        5, /* i50 restoring_ripple_and */
+        5, /* i56 restoring_ripple_and */
+        5, /* i63 restoring_ripple_and */
+        5, /* i64 restoring_ripple_and */
+        5, /* i80 restoring_ripple_and */
+        5, /* i100 restoring_ripple_and */
+        5, /* i112 restoring_ripple_and */
+        5, /* i128 restoring_ripple_and */
+        5, /* i200 restoring_ripple_and */
+    },
+    { /* icmp_eq */
+        0, /* i1 chain */
+        0, /* i3 chain */
+        1, /* i4 tree */
+        1, /* i5 tree */
+        1, /* i6 tree */
+        1, /* i7 tree */
+        1, /* i8 tree */
+        1, /* i10 tree */
+        1, /* i13 tree */
+        1, /* i14 tree */
+        1, /* i15 tree */
+        1, /* i16 tree */
+        1, /* i17 tree */
+        1, /* i24 tree */
+        1, /* i26 tree */
+        1, /* i28 tree */
+        1, /* i29 tree */
+        1, /* i31 tree */
+        1, /* i32 tree */
+        1, /* i33 tree */
+        1, /* i40 tree */
+        1, /* i43 tree */
+        1, /* i48 tree */
+        1, /* i50 tree */
+        1, /* i56 tree */
+        1, /* i63 tree */
+        1, /* i64 tree */
+        1, /* i80 tree */
+        1, /* i100 tree */
+        1, /* i112 tree */
+        1, /* i128 tree */
+        1, /* i200 tree */
+    },
+    { /* icmp_ne */
+        0, /* i1 chain */
+        0, /* i3 chain */
+        1, /* i4 tree */
+        1, /* i5 tree */
+        1, /* i6 tree */
+        1, /* i7 tree */
+        1, /* i8 tree */
+        1, /* i10 tree */
+        1, /* i13 tree */
+        1, /* i14 tree */
+        1, /* i15 tree */
+        1, /* i16 tree */
+        1, /* i17 tree */
+        1, /* i24 tree */
+        1, /* i26 tree */
+        1, /* i28 tree */
+        1, /* i29 tree */
+        1, /* i31 tree */
+        1, /* i32 tree */
+        1, /* i33 tree */
+        1, /* i40 tree */
+        1, /* i43 tree */
+        1, /* i48 tree */
+        1, /* i50 tree */
+        1, /* i56 tree */
+        1, /* i63 tree */
+        1, /* i64 tree */
+        1, /* i80 tree */
+        1, /* i100 tree */
+        1, /* i112 tree */
+        1, /* i128 tree */
+        1, /* i200 tree */
+    },
+    { /* icmp_ult */
+        0, /* i1 ripple */
+        3, /* i3 ripple_and */
+        3, /* i4 ripple_and */
+        3, /* i5 ripple_and */
+        3, /* i6 ripple_and */
+        3, /* i7 ripple_and */
+        3, /* i8 ripple_and */
+        3, /* i10 ripple_and */
+        3, /* i13 ripple_and */
+        3, /* i14 ripple_and */
+        3, /* i15 ripple_and */
+        3, /* i16 ripple_and */
+        3, /* i17 ripple_and */
+        3, /* i24 ripple_and */
+        3, /* i26 ripple_and */
+        3, /* i28 ripple_and */
+        3, /* i29 ripple_and */
+        3, /* i31 ripple_and */
+        3, /* i32 ripple_and */
+        3, /* i33 ripple_and */
+        3, /* i40 ripple_and */
+        3, /* i43 ripple_and */
+        3, /* i48 ripple_and */
+        3, /* i50 ripple_and */
+        3, /* i56 ripple_and */
+        3, /* i63 ripple_and */
+        3, /* i64 ripple_and */
+        3, /* i80 ripple_and */
+        3, /* i100 ripple_and */
+        3, /* i112 ripple_and */
+        3, /* i128 ripple_and */
+        3, /* i200 ripple_and */
+    },
+    { /* icmp_ugt */
+        0, /* i1 ripple */
+        3, /* i3 ripple_and */
+        3, /* i4 ripple_and */
+        3, /* i5 ripple_and */
+        3, /* i6 ripple_and */
+        3, /* i7 ripple_and */
+        3, /* i8 ripple_and */
+        3, /* i10 ripple_and */
+        3, /* i13 ripple_and */
+        3, /* i14 ripple_and */
+        3, /* i15 ripple_and */
+        3, /* i16 ripple_and */
+        3, /* i17 ripple_and */
+        3, /* i24 ripple_and */
+        3, /* i26 ripple_and */
+        3, /* i28 ripple_and */
+        3, /* i29 ripple_and */
+        3, /* i31 ripple_and */
+        3, /* i32 ripple_and */
+        3, /* i33 ripple_and */
+        3, /* i40 ripple_and */
+        3, /* i43 ripple_and */
+        3, /* i48 ripple_and */
+        3, /* i50 ripple_and */
+        3, /* i56 ripple_and */
+        3, /* i63 ripple_and */
+        3, /* i64 ripple_and */
+        3, /* i80 ripple_and */
+        3, /* i100 ripple_and */
+        3, /* i112 ripple_and */
+        3, /* i128 ripple_and */
+        3, /* i200 ripple_and */
+    },
+    { /* icmp_uge */
+        0, /* i1 ripple */
+        3, /* i3 ripple_and */
+        3, /* i4 ripple_and */
+        3, /* i5 ripple_and */
+        3, /* i6 ripple_and */
+        3, /* i7 ripple_and */
+        3, /* i8 ripple_and */
+        3, /* i10 ripple_and */
+        3, /* i13 ripple_and */
+        3, /* i14 ripple_and */
+        3, /* i15 ripple_and */
+        3, /* i16 ripple_and */
+        3, /* i17 ripple_and */
+        3, /* i24 ripple_and */
+        3, /* i26 ripple_and */
+        3, /* i28 ripple_and */
+        3, /* i29 ripple_and */
+        3, /* i31 ripple_and */
+        3, /* i32 ripple_and */
+        3, /* i33 ripple_and */
+        3, /* i40 ripple_and */
+        3, /* i43 ripple_and */
+        3, /* i48 ripple_and */
+        3, /* i50 ripple_and */
+        3, /* i56 ripple_and */
+        3, /* i63 ripple_and */
+        3, /* i64 ripple_and */
+        3, /* i80 ripple_and */
+        3, /* i100 ripple_and */
+        3, /* i112 ripple_and */
+        3, /* i128 ripple_and */
+        3, /* i200 ripple_and */
+    },
+    { /* icmp_ule */
+        0, /* i1 ripple */
+        3, /* i3 ripple_and */
+        3, /* i4 ripple_and */
+        3, /* i5 ripple_and */
+        3, /* i6 ripple_and */
+        3, /* i7 ripple_and */
+        3, /* i8 ripple_and */
+        3, /* i10 ripple_and */
+        3, /* i13 ripple_and */
+        3, /* i14 ripple_and */
+        3, /* i15 ripple_and */
+        3, /* i16 ripple_and */
+        3, /* i17 ripple_and */
+        3, /* i24 ripple_and */
+        3, /* i26 ripple_and */
+        3, /* i28 ripple_and */
+        3, /* i29 ripple_and */
+        3, /* i31 ripple_and */
+        3, /* i32 ripple_and */
+        3, /* i33 ripple_and */
+        3, /* i40 ripple_and */
+        3, /* i43 ripple_and */
+        3, /* i48 ripple_and */
+        3, /* i50 ripple_and */
+        3, /* i56 ripple_and */
+        3, /* i63 ripple_and */
+        3, /* i64 ripple_and */
+        3, /* i80 ripple_and */
+        3, /* i100 ripple_and */
+        3, /* i112 ripple_and */
+        3, /* i128 ripple_and */
+        3, /* i200 ripple_and */
+    },
+    { /* icmp_slt */
+        0, /* i1 ripple */
+        3, /* i3 ripple_and */
+        3, /* i4 ripple_and */
+        3, /* i5 ripple_and */
+        3, /* i6 ripple_and */
+        3, /* i7 ripple_and */
+        3, /* i8 ripple_and */
+        3, /* i10 ripple_and */
+        3, /* i13 ripple_and */
+        3, /* i14 ripple_and */
+        3, /* i15 ripple_and */
+        3, /* i16 ripple_and */
+        3, /* i17 ripple_and */
+        3, /* i24 ripple_and */
+        3, /* i26 ripple_and */
+        3, /* i28 ripple_and */
+        3, /* i29 ripple_and */
+        3, /* i31 ripple_and */
+        3, /* i32 ripple_and */
+        3, /* i33 ripple_and */
+        3, /* i40 ripple_and */
+        3, /* i43 ripple_and */
+        3, /* i48 ripple_and */
+        3, /* i50 ripple_and */
+        3, /* i56 ripple_and */
+        3, /* i63 ripple_and */
+        3, /* i64 ripple_and */
+        3, /* i80 ripple_and */
+        3, /* i100 ripple_and */
+        3, /* i112 ripple_and */
+        3, /* i128 ripple_and */
+        3, /* i200 ripple_and */
+    },
+    { /* icmp_sgt */
+        0, /* i1 ripple */
+        3, /* i3 ripple_and */
+        3, /* i4 ripple_and */
+        3, /* i5 ripple_and */
+        3, /* i6 ripple_and */
+        3, /* i7 ripple_and */
+        3, /* i8 ripple_and */
+        3, /* i10 ripple_and */
+        3, /* i13 ripple_and */
+        3, /* i14 ripple_and */
+        3, /* i15 ripple_and */
+        3, /* i16 ripple_and */
+        3, /* i17 ripple_and */
+        3, /* i24 ripple_and */
+        3, /* i26 ripple_and */
+        3, /* i28 ripple_and */
+        3, /* i29 ripple_and */
+        3, /* i31 ripple_and */
+        3, /* i32 ripple_and */
+        3, /* i33 ripple_and */
+        3, /* i40 ripple_and */
+        3, /* i43 ripple_and */
+        3, /* i48 ripple_and */
+        3, /* i50 ripple_and */
+        3, /* i56 ripple_and */
+        3, /* i63 ripple_and */
+        3, /* i64 ripple_and */
+        3, /* i80 ripple_and */
+        3, /* i100 ripple_and */
+        3, /* i112 ripple_and */
+        3, /* i128 ripple_and */
+        3, /* i200 ripple_and */
+    },
+    { /* icmp_sge */
+        0, /* i1 ripple */
+        3, /* i3 ripple_and */
+        3, /* i4 ripple_and */
+        3, /* i5 ripple_and */
+        3, /* i6 ripple_and */
+        3, /* i7 ripple_and */
+        3, /* i8 ripple_and */
+        3, /* i10 ripple_and */
+        3, /* i13 ripple_and */
+        3, /* i14 ripple_and */
+        3, /* i15 ripple_and */
+        3, /* i16 ripple_and */
+        3, /* i17 ripple_and */
+        3, /* i24 ripple_and */
+        3, /* i26 ripple_and */
+        3, /* i28 ripple_and */
+        3, /* i29 ripple_and */
+        3, /* i31 ripple_and */
+        3, /* i32 ripple_and */
+        3, /* i33 ripple_and */
+        3, /* i40 ripple_and */
+        3, /* i43 ripple_and */
+        3, /* i48 ripple_and */
+        3, /* i50 ripple_and */
+        3, /* i56 ripple_and */
+        3, /* i63 ripple_and */
+        3, /* i64 ripple_and */
+        3, /* i80 ripple_and */
+        3, /* i100 ripple_and */
+        3, /* i112 ripple_and */
+        3, /* i128 ripple_and */
+        3, /* i200 ripple_and */
+    },
+    { /* icmp_sle */
+        0, /* i1 ripple */
+        3, /* i3 ripple_and */
+        3, /* i4 ripple_and */
+        3, /* i5 ripple_and */
+        3, /* i6 ripple_and */
+        3, /* i7 ripple_and */
+        3, /* i8 ripple_and */
+        3, /* i10 ripple_and */
+        3, /* i13 ripple_and */
+        3, /* i14 ripple_and */
+        3, /* i15 ripple_and */
+        3, /* i16 ripple_and */
+        3, /* i17 ripple_and */
+        3, /* i24 ripple_and */
+        3, /* i26 ripple_and */
+        3, /* i28 ripple_and */
+        3, /* i29 ripple_and */
+        3, /* i31 ripple_and */
+        3, /* i32 ripple_and */
+        3, /* i33 ripple_and */
+        3, /* i40 ripple_and */
+        3, /* i43 ripple_and */
+        3, /* i48 ripple_and */
+        3, /* i50 ripple_and */
+        3, /* i56 ripple_and */
+        3, /* i63 ripple_and */
+        3, /* i64 ripple_and */
+        3, /* i80 ripple_and */
+        3, /* i100 ripple_and */
+        3, /* i112 ripple_and */
+        3, /* i128 ripple_and */
+        3, /* i200 ripple_and */
+    },
+    { /* select */
+        0, /* i1 ccx2 */
+        1, /* i3 ccx2_fanout */
+        1, /* i4 ccx2_fanout */
+        3, /* i5 diff_fanout */
+        3, /* i6 diff_fanout */
+        3, /* i7 diff_fanout */
+        3, /* i8 diff_fanout */
+        3, /* i10 diff_fanout */
+        3, /* i13 diff_fanout */
+        3, /* i14 diff_fanout */
+        3, /* i15 diff_fanout */
+        3, /* i16 diff_fanout */
+        3, /* i17 diff_fanout */
+        3, /* i24 diff_fanout */
+        3, /* i26 diff_fanout */
+        3, /* i28 diff_fanout */
+        3, /* i29 diff_fanout */
+        3, /* i31 diff_fanout */
+        3, /* i32 diff_fanout */
+        3, /* i33 diff_fanout */
+        3, /* i40 diff_fanout */
+        3, /* i43 diff_fanout */
+        3, /* i48 diff_fanout */
+        3, /* i50 diff_fanout */
+        3, /* i56 diff_fanout */
+        3, /* i63 diff_fanout */
+        3, /* i64 diff_fanout */
+        3, /* i80 diff_fanout */
+        3, /* i100 diff_fanout */
+        3, /* i112 diff_fanout */
+        3, /* i128 diff_fanout */
+        3, /* i200 diff_fanout */
+    },
+    { /* smax */
+        0, /* i1 ripple */
+        6, /* i3 ripple_and */
+        6, /* i4 ripple_and */
+        6, /* i5 ripple_and */
+        6, /* i6 ripple_and */
+        6, /* i7 ripple_and */
+        6, /* i8 ripple_and */
+        6, /* i10 ripple_and */
+        6, /* i13 ripple_and */
+        6, /* i14 ripple_and */
+        6, /* i15 ripple_and */
+        6, /* i16 ripple_and */
+        6, /* i17 ripple_and */
+        6, /* i24 ripple_and */
+        6, /* i26 ripple_and */
+        6, /* i28 ripple_and */
+        6, /* i29 ripple_and */
+        6, /* i31 ripple_and */
+        6, /* i32 ripple_and */
+        6, /* i33 ripple_and */
+        6, /* i40 ripple_and */
+        6, /* i43 ripple_and */
+        6, /* i48 ripple_and */
+        6, /* i50 ripple_and */
+        6, /* i56 ripple_and */
+        6, /* i63 ripple_and */
+        6, /* i64 ripple_and */
+        6, /* i80 ripple_and */
+        6, /* i100 ripple_and */
+        6, /* i112 ripple_and */
+        6, /* i128 ripple_and */
+        6, /* i200 ripple_and */
+    },
+    { /* smin */
+        0, /* i1 ripple */
+        6, /* i3 ripple_and */
+        6, /* i4 ripple_and */
+        6, /* i5 ripple_and */
+        6, /* i6 ripple_and */
+        6, /* i7 ripple_and */
+        6, /* i8 ripple_and */
+        6, /* i10 ripple_and */
+        6, /* i13 ripple_and */
+        6, /* i14 ripple_and */
+        6, /* i15 ripple_and */
+        6, /* i16 ripple_and */
+        6, /* i17 ripple_and */
+        6, /* i24 ripple_and */
+        6, /* i26 ripple_and */
+        6, /* i28 ripple_and */
+        6, /* i29 ripple_and */
+        6, /* i31 ripple_and */
+        6, /* i32 ripple_and */
+        6, /* i33 ripple_and */
+        6, /* i40 ripple_and */
+        6, /* i43 ripple_and */
+        6, /* i48 ripple_and */
+        6, /* i50 ripple_and */
+        6, /* i56 ripple_and */
+        6, /* i63 ripple_and */
+        6, /* i64 ripple_and */
+        6, /* i80 ripple_and */
+        6, /* i100 ripple_and */
+        6, /* i112 ripple_and */
+        6, /* i128 ripple_and */
+        6, /* i200 ripple_and */
+    },
+    { /* umax */
+        0, /* i1 ripple */
+        6, /* i3 ripple_and */
+        6, /* i4 ripple_and */
+        6, /* i5 ripple_and */
+        6, /* i6 ripple_and */
+        6, /* i7 ripple_and */
+        6, /* i8 ripple_and */
+        6, /* i10 ripple_and */
+        6, /* i13 ripple_and */
+        6, /* i14 ripple_and */
+        6, /* i15 ripple_and */
+        6, /* i16 ripple_and */
+        6, /* i17 ripple_and */
+        6, /* i24 ripple_and */
+        6, /* i26 ripple_and */
+        6, /* i28 ripple_and */
+        6, /* i29 ripple_and */
+        6, /* i31 ripple_and */
+        6, /* i32 ripple_and */
+        6, /* i33 ripple_and */
+        6, /* i40 ripple_and */
+        6, /* i43 ripple_and */
+        6, /* i48 ripple_and */
+        6, /* i50 ripple_and */
+        6, /* i56 ripple_and */
+        6, /* i63 ripple_and */
+        6, /* i64 ripple_and */
+        6, /* i80 ripple_and */
+        6, /* i100 ripple_and */
+        6, /* i112 ripple_and */
+        6, /* i128 ripple_and */
+        6, /* i200 ripple_and */
+    },
+    { /* umin */
+        0, /* i1 ripple */
+        6, /* i3 ripple_and */
+        6, /* i4 ripple_and */
+        6, /* i5 ripple_and */
+        6, /* i6 ripple_and */
+        6, /* i7 ripple_and */
+        6, /* i8 ripple_and */
+        6, /* i10 ripple_and */
+        6, /* i13 ripple_and */
+        6, /* i14 ripple_and */
+        6, /* i15 ripple_and */
+        6, /* i16 ripple_and */
+        6, /* i17 ripple_and */
+        6, /* i24 ripple_and */
+        6, /* i26 ripple_and */
+        6, /* i28 ripple_and */
+        6, /* i29 ripple_and */
+        6, /* i31 ripple_and */
+        6, /* i32 ripple_and */
+        6, /* i33 ripple_and */
+        6, /* i40 ripple_and */
+        6, /* i43 ripple_and */
+        6, /* i48 ripple_and */
+        6, /* i50 ripple_and */
+        6, /* i56 ripple_and */
+        6, /* i63 ripple_and */
+        6, /* i64 ripple_and */
+        6, /* i80 ripple_and */
+        6, /* i100 ripple_and */
+        6, /* i112 ripple_and */
+        6, /* i128 ripple_and */
+        6, /* i200 ripple_and */
+    },
+    { /* abs */
+        0, /* i1 ripple */
+        4, /* i3 ripple_and */
+        4, /* i4 ripple_and */
+        4, /* i5 ripple_and */
+        4, /* i6 ripple_and */
+        4, /* i7 ripple_and */
+        4, /* i8 ripple_and */
+        4, /* i10 ripple_and */
+        4, /* i13 ripple_and */
+        4, /* i14 ripple_and */
+        4, /* i15 ripple_and */
+        4, /* i16 ripple_and */
+        4, /* i17 ripple_and */
+        4, /* i24 ripple_and */
+        4, /* i26 ripple_and */
+        4, /* i28 ripple_and */
+        4, /* i29 ripple_and */
+        4, /* i31 ripple_and */
+        4, /* i32 ripple_and */
+        4, /* i33 ripple_and */
+        4, /* i40 ripple_and */
+        4, /* i43 ripple_and */
+        4, /* i48 ripple_and */
+        4, /* i50 ripple_and */
+        4, /* i56 ripple_and */
+        4, /* i63 ripple_and */
+        4, /* i64 ripple_and */
+        4, /* i80 ripple_and */
+        4, /* i100 ripple_and */
+        4, /* i112 ripple_and */
+        4, /* i128 ripple_and */
+        4, /* i200 ripple_and */
+    },
+    { /* ctpop */
+        1, /* i1 csa_tree */
+        1, /* i3 csa_tree */
+        1, /* i4 csa_tree */
+        1, /* i5 csa_tree */
+        1, /* i6 csa_tree */
+        1, /* i7 csa_tree */
+        1, /* i8 csa_tree */
+        1, /* i10 csa_tree */
+        1, /* i13 csa_tree */
+        1, /* i14 csa_tree */
+        1, /* i15 csa_tree */
+        1, /* i16 csa_tree */
+        1, /* i17 csa_tree */
+        1, /* i24 csa_tree */
+        1, /* i26 csa_tree */
+        1, /* i28 csa_tree */
+        1, /* i29 csa_tree */
+        1, /* i31 csa_tree */
+        1, /* i32 csa_tree */
+        1, /* i33 csa_tree */
+        1, /* i40 csa_tree */
+        1, /* i43 csa_tree */
+        1, /* i48 csa_tree */
+        1, /* i50 csa_tree */
+        1, /* i56 csa_tree */
+        1, /* i63 csa_tree */
+        1, /* i64 csa_tree */
+        1, /* i80 csa_tree */
+        1, /* i100 csa_tree */
+        1, /* i112 csa_tree */
+        1, /* i128 csa_tree */
+        1, /* i200 csa_tree */
+    },
+    { /* ctlz */
+        0, /* i1 thermometer */
+        1, /* i3 priority_tree */
+        1, /* i4 priority_tree */
+        1, /* i5 priority_tree */
+        1, /* i6 priority_tree */
+        1, /* i7 priority_tree */
+        1, /* i8 priority_tree */
+        1, /* i10 priority_tree */
+        1, /* i13 priority_tree */
+        1, /* i14 priority_tree */
+        1, /* i15 priority_tree */
+        1, /* i16 priority_tree */
+        1, /* i17 priority_tree */
+        1, /* i24 priority_tree */
+        1, /* i26 priority_tree */
+        1, /* i28 priority_tree */
+        1, /* i29 priority_tree */
+        1, /* i31 priority_tree */
+        1, /* i32 priority_tree */
+        1, /* i33 priority_tree */
+        1, /* i40 priority_tree */
+        1, /* i43 priority_tree */
+        1, /* i48 priority_tree */
+        1, /* i50 priority_tree */
+        1, /* i56 priority_tree */
+        1, /* i63 priority_tree */
+        1, /* i64 priority_tree */
+        1, /* i80 priority_tree */
+        1, /* i100 priority_tree */
+        1, /* i112 priority_tree */
+        1, /* i128 priority_tree */
+        1, /* i200 priority_tree */
+    },
+    { /* cttz */
+        0, /* i1 thermometer */
+        1, /* i3 priority_tree */
+        1, /* i4 priority_tree */
+        1, /* i5 priority_tree */
+        1, /* i6 priority_tree */
+        1, /* i7 priority_tree */
+        1, /* i8 priority_tree */
+        1, /* i10 priority_tree */
+        1, /* i13 priority_tree */
+        1, /* i14 priority_tree */
+        1, /* i15 priority_tree */
+        1, /* i16 priority_tree */
+        1, /* i17 priority_tree */
+        1, /* i24 priority_tree */
+        1, /* i26 priority_tree */
+        1, /* i28 priority_tree */
+        1, /* i29 priority_tree */
+        1, /* i31 priority_tree */
+        1, /* i32 priority_tree */
+        1, /* i33 priority_tree */
+        1, /* i40 priority_tree */
+        1, /* i43 priority_tree */
+        1, /* i48 priority_tree */
+        1, /* i50 priority_tree */
+        1, /* i56 priority_tree */
+        1, /* i63 priority_tree */
+        1, /* i64 priority_tree */
+        1, /* i80 priority_tree */
+        1, /* i100 priority_tree */
+        1, /* i112 priority_tree */
+        1, /* i128 priority_tree */
+        1, /* i200 priority_tree */
+    },
+    { /* mul */
+        0, /* i1 shift_add */
+        0, /* i3 shift_add */
+        0, /* i4 shift_add */
+        1, /* i5 dadda_tree */
+        1, /* i6 dadda_tree */
+        1, /* i7 dadda_tree */
+        1, /* i8 dadda_tree */
+        1, /* i10 dadda_tree */
+        1, /* i13 dadda_tree */
+        1, /* i14 dadda_tree */
+        1, /* i15 dadda_tree */
+        1, /* i16 dadda_tree */
+        1, /* i17 dadda_tree */
+        1, /* i24 dadda_tree */
+        1, /* i26 dadda_tree */
+        1, /* i28 dadda_tree */
+        1, /* i29 dadda_tree */
+        1, /* i31 dadda_tree */
+        1, /* i32 dadda_tree */
+        1, /* i33 dadda_tree */
+        1, /* i40 dadda_tree */
+        1, /* i43 dadda_tree */
+        1, /* i48 dadda_tree */
+        1, /* i50 dadda_tree */
+        1, /* i56 dadda_tree */
+        1, /* i63 dadda_tree */
+        1, /* i64 dadda_tree */
+        1, /* i80 dadda_tree */
+        1, /* i100 dadda_tree */
+        1, /* i112 dadda_tree */
+        1, /* i128 dadda_tree */
+        1, /* i200 dadda_tree */
+    },
+    { /* umul_overflow */
+        0, /* i1 shift_add */
+        1, /* i3 dadda_tree */
+        1, /* i4 dadda_tree */
+        1, /* i5 dadda_tree */
+        1, /* i6 dadda_tree */
+        1, /* i7 dadda_tree */
+        1, /* i8 dadda_tree */
+        1, /* i10 dadda_tree */
+        1, /* i13 dadda_tree */
+        1, /* i14 dadda_tree */
+        1, /* i15 dadda_tree */
+        1, /* i16 dadda_tree */
+        1, /* i17 dadda_tree */
+        1, /* i24 dadda_tree */
+        1, /* i26 dadda_tree */
+        1, /* i28 dadda_tree */
+        1, /* i29 dadda_tree */
+        1, /* i31 dadda_tree */
+        1, /* i32 dadda_tree */
+        1, /* i33 dadda_tree */
+        1, /* i40 dadda_tree */
+        1, /* i43 dadda_tree */
+        1, /* i48 dadda_tree */
+        1, /* i50 dadda_tree */
+        1, /* i56 dadda_tree */
+        1, /* i63 dadda_tree */
+        1, /* i64 dadda_tree */
+        1, /* i80 dadda_tree */
+        1, /* i100 dadda_tree */
+        1, /* i112 dadda_tree */
+        1, /* i128 dadda_tree */
+        1, /* i200 dadda_tree */
+    },
+    { /* smul_overflow */
+        1, /* i1 dadda_tree */
+        1, /* i3 dadda_tree */
+        1, /* i4 dadda_tree */
+        1, /* i5 dadda_tree */
+        1, /* i6 dadda_tree */
+        1, /* i7 dadda_tree */
+        1, /* i8 dadda_tree */
+        1, /* i10 dadda_tree */
+        1, /* i13 dadda_tree */
+        1, /* i14 dadda_tree */
+        1, /* i15 dadda_tree */
+        1, /* i16 dadda_tree */
+        1, /* i17 dadda_tree */
+        1, /* i24 dadda_tree */
+        1, /* i26 dadda_tree */
+        1, /* i28 dadda_tree */
+        1, /* i29 dadda_tree */
+        1, /* i31 dadda_tree */
+        1, /* i32 dadda_tree */
+        1, /* i33 dadda_tree */
+        1, /* i40 dadda_tree */
+        1, /* i43 dadda_tree */
+        1, /* i48 dadda_tree */
+        1, /* i50 dadda_tree */
+        1, /* i56 dadda_tree */
+        1, /* i63 dadda_tree */
+        1, /* i64 dadda_tree */
+        1, /* i80 dadda_tree */
+        1, /* i100 dadda_tree */
+        1, /* i112 dadda_tree */
+        1, /* i128 dadda_tree */
+        1, /* i200 dadda_tree */
+    },
+    { /* angle_k */
+        0, /* i1: not defined */
+        0, /* i3: not defined */
+        0, /* i4: not defined */
+        0, /* i5: not defined */
+        0, /* i6: not defined */
+        0, /* i7: not defined */
+        0, /* i8: not defined */
+        0, /* i10: not defined */
+        0, /* i13: not defined */
+        0, /* i14: not defined */
+        0, /* i15: not defined */
+        0, /* i16: not defined */
+        0, /* i17: not defined */
+        0, /* i24: not defined */
+        0, /* i26: not defined */
+        0, /* i28: not defined */
+        0, /* i29: not defined */
+        0, /* i31: not defined */
+        0, /* i32: not defined */
+        0, /* i33: not defined */
+        0, /* i40: not defined */
+        0, /* i43: not defined */
+        0, /* i48: not defined */
+        0, /* i50: not defined */
+        0, /* i56: not defined */
+        0, /* i63: not defined */
+        0, /* i64 barrel */
+        0, /* i80: not defined */
+        0, /* i100: not defined */
+        0, /* i112: not defined */
+        0, /* i128: not defined */
+        0, /* i200: not defined */
+    },
+},
 };

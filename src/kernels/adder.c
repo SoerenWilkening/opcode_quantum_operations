@@ -1,5 +1,6 @@
 /* The tape (a Bennett region) and the two adders every integer circuit builds on (kmgy.10).
  * API and contract: kernels.h, "The adder". */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "cq_rt.h"
@@ -34,13 +35,19 @@ static void rec(cq_tape *t, const cq_bit *a, const cq_bit *b, cq_bit *q) {
 }
 void cq_tape_x(cq_tape *t, cq_bit *q) { cq_x(q); rec(t, NULL, NULL, q); }
 void cq_tape_cx(cq_tape *t, const cq_bit *c, cq_bit *q) { cq_cx(c, q); rec(t, c, NULL, q); }
-void cq_tape_ccx(cq_tape *t, const cq_bit *a, const cq_bit *b, cq_bit *q) { cq_ccx(a, b, q); rec(t, a, b, q); }
+/* A CCX that writes a fresh |0> bit is a temporary AND: and__body here, and__adj in the undo, which
+ * takes no T state (cq_gates.h). The gate remembers it in the low bit of its target pointer. */
+void cq_tape_ccx(cq_tape *t, const cq_bit *a, const cq_bit *b, cq_bit *q) {
+    rec(t, a, b, (cq_bit *)((uintptr_t)q | (uintptr_t)cq_and(a, b, q)));
+}
 
 void cq_tape_undo(cq_tape *t) {
     while (t->n) {
         const cq_tape_gate *g = &t->g[--t->n];
-        if (t->n >= 16) { const cq_tape_gate *p = g - 16; cq_soon(p->a); cq_soon(p->b); cq_soon(p->t); }   /* a hint, 16 gates ahead */
-        if (g->b) cq_ccx(g->a, g->b, g->t); else if (g->a) cq_cx(g->a, g->t); else cq_x(g->t);
+        cq_bit *q = (cq_bit *)((uintptr_t)g->t & ~(uintptr_t)1);
+        if (t->n >= 16) { const cq_tape_gate *p = g - 16; cq_soon(p->a); cq_soon(p->b); cq_soon((cq_bit *)((uintptr_t)p->t & ~(uintptr_t)1)); }   /* a hint, 16 gates ahead */
+        if (q != g->t) cq_and_undo(g->a, g->b, q);
+        else if (g->b) cq_ccx(g->a, g->b, q); else if (g->a) cq_cx(g->a, q); else cq_x(q);
     }
     for (size_t k = 0; k < t->nblk; k++) {
         for (uint32_t i = 0; i < t->blkn[k]; i++) {
@@ -104,12 +111,37 @@ static void prefix_lookahead(cq_tape *t, cq_bit *P, cq_bit *Z, uint32_t n) {
             cq_tape_ccx(t, &Z[m << s], &X[s - 1][2 * m], &Z[(m << s) + (1u << (s - 1))]);
 }
 
+/* One temporary AND per carry: c_(i+1) = maj(a_i, b_i, c_i) = a_i ^ (p_i & (a_i ^ c_i)), p_i = a_i ^ b_i.
+ * Gidney's adder (arXiv:1709.06648) folds c_i into both operand bits and ANDs them; the operands here
+ * are read only, so a_i ^ c_i goes to a work bit T and p_i (kept for the sum) is the other control.
+ * While the carry in is a known 0 (bit 0 without cin) c_(i+1) = a_i & b_i straight from the operands. */
+static void ripple_and(cq_tape *t, const cq_bit *a, const cq_bit *b, int nb, const cq_bit *cin, uint32_t n, uint32_t m, cq_bit *P, cq_bit *Z) {
+    cq_bit *T = cq_tape_bits(t, m);
+    if (cin) cq_tape_cx(t, cin, &Z[0]);
+    for (uint32_t i = 0; i < n; i++) {
+        if (nb) cq_tape_x(t, &P[i]);
+        cq_tape_cx(t, &b[i], &P[i]);
+        cq_tape_cx(t, &a[i], &P[i]);
+        if (i >= m) continue;
+        if (Z[i].kind == CQ_BIT_ZERO) {
+            cq_tape_ccx(t, &a[i], &b[i], &Z[i + 1]);
+            if (nb) cq_tape_cx(t, &a[i], &Z[i + 1]);    /* a & ~b = a ^ (a & b) */
+            continue;
+        }
+        cq_tape_cx(t, &a[i], &T[i]);
+        cq_tape_cx(t, &Z[i], &T[i]);
+        cq_tape_ccx(t, &P[i], &T[i], &Z[i + 1]);
+        cq_tape_cx(t, &a[i], &Z[i + 1]);
+    }
+}
+
 cq_sum cq_adder(int kind, cq_tape *t, const cq_bit *a, const cq_bit *b, int nb, const cq_bit *cin, uint32_t n, int want) {
     /* Carries c_1 .. c_m: without the carry out the sum needs only c_1 .. c_(n-1). */
     uint32_t m = want & CQ_ADD_COUT || !n ? n : n - 1;
     cq_bit *P = cq_tape_bits(t, n), *Z = cq_tape_bits(t, n + 1);
-    pg(t, a, b, nb, cin, n, m, P, Z);
-    if (kind == CQ_ADDER_LOOKAHEAD) prefix_lookahead(t, P, Z, m); else prefix_ripple(t, P, Z, m);
+    if (kind == CQ_ADDER_RIPPLE_AND) ripple_and(t, a, b, nb, cin, n, m, P, Z);
+    else pg(t, a, b, nb, cin, n, m, P, Z);
+    if (kind == CQ_ADDER_LOOKAHEAD) prefix_lookahead(t, P, Z, m); else if (kind == CQ_ADDER_RIPPLE) prefix_ripple(t, P, Z, m);
     if (want & CQ_ADD_SUM) for (uint32_t i = 0; i < n; i++) cq_tape_cx(t, &Z[i], &P[i]);
     return (cq_sum){ want & CQ_ADD_SUM ? P : NULL, Z };
 }
