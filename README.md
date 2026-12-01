@@ -173,7 +173,9 @@ cmake --build build-qec -j
 and link the program against `build-qec/libcq_backend.a`. Without the option the library is built
 for least depth and ships the carry-lookahead adder from 8 bit up. With it, add ships `ripple_and`,
 a ripple adder with one temporary AND per carry (W - 1 T-consuming operations at width W; i1 needs
-none), measured in [docs/DEPTH.md](docs/DEPTH.md). Only add is measured under this ranking: the
+none), measured in [docs/DEPTH.md](docs/DEPTH.md). The in-place `cqrt_add`, `cqrt_sub` and `cqrt_addc`
+are measured too and ship `gidney` there, also W - 1 (the default build keeps the shallower Cuccaro
+adder, 2(W - 1), for add and sub). Nothing else is measured under this ranking: the
 other adder-based operations take their `ripple_and` form and multiply, bit counting and the angle
 ladder use it through the shipped adder, all derived from add's result. Every Toffoli is a temporary AND (on its own fresh target, or on a
 work bit followed by one CNOT), and qubit indices are bit-sliced: bit i of every value and the work

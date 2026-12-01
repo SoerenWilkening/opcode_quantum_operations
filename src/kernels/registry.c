@@ -214,7 +214,33 @@ static const cq_kernel angle_k_[] = {
       "iteration; cf. BJ emit_qrom!, not read)" },
 };
 
+/* The in-place adders of ABI §1.15 (src/kernels/inplace.c), listed in CQ_INPLACE_* order. unc: the inverse. */
+#define INPLACE_CUCCARO "The Cuccaro adder without the carry out (Cuccaro, Draper, Kutin, Moulton, A new quantum ripple-carry " \
+    "addition circuit, arXiv:quant-ph/0410184; not re-read), in its depth 2W + O(1) order: the carry into bit i on wire a_(i-1), " \
+    "one ancilla, 2(W - 1) Toffolis, none of them onto a fresh bit; the subtraction is the reversed gate list"
+#define INPLACE_GIDNEY "One temporary AND per carry on a fresh bit, held through the sweep and undone by and__adj: after Gidney, " \
+    "Halving the cost of quantum addition, arXiv:1709.06648, Fig. 4 (not checked against the figure). Ours: with p_i = a_i ^ o_i on " \
+    "wire o_i the AND is t_(i+1) = p_i & (a_i ^ c_i) and the carry c_(i+1) = a_i ^ t_(i+1), so a_i ^ c_i = t_i ^ a_(i-1) ^ a_i is one " \
+    "CX onto t_i from wire a_(i-1), which holds a_(i-1) ^ a_i meanwhile: " \
+    "2 layers per bit up. Wire o_i then takes that u_i = a_i ^ c_i and an X, and the and__adj of t_(i+1) takes u_i and " \
+    "that wire (x & y = y & ~(x ^ y)), so down a carry bit only has its CX undone: 2 layers per bit; last o_i ^= a_i and the X " \
+    "again. W - 1 ANDs and W - 1 carry bits; a classical a_i folds (a literal: no AND up to and including its lowest set bit); " \
+    "the subtraction is ~(~o + a)"
+#define INPLACE_CANDS_(name, unc) static const cq_kernel name##_inplace_[] = { \
+    { "cuccaro", cq_k_##name##_inplace_cuccaro, cq_k_##unc##_inplace_cuccaro, INPLACE_CUCCARO }, \
+    { "gidney", cq_k_##name##_inplace_gidney, cq_k_##unc##_inplace_gidney, INPLACE_GIDNEY }, };
+INPLACE_CANDS_(add, sub)
+INPLACE_CANDS_(sub, add)
+INPLACE_CANDS_(addc, subc)
+#define INPLACE_SAMPLES 20   /* cost does not depend on the values; tests/test_add.c checks them */
+
 const cq_kernel_op cq_kernel_ops[CQ_KOP_COUNT] = {
+    [CQ_KOP_ADD_INPLACE] = { "add_inplace", "o += a mod 2^W in place, o the rail d of `cqrt_add_<W>` (ABI §1.15); not o ^= f.",
+        1, 0, CANDS(add_inplace_), 0, INPLACE_SAMPLES },
+    [CQ_KOP_SUB_INPLACE] = { "sub_inplace", "o -= a mod 2^W in place: `cqrt_sub_<W>` (ABI §1.15).", 1, 0, CANDS(sub_inplace_), 0, INPLACE_SAMPLES },
+    [CQ_KOP_ADDC_INPLACE] = { "addc_inplace", "o += lit mod 2^W in place: `cqrt_addc_<W>` (ABI §1.15). The literal is classical, "
+        "only o is qubits; measured with lit = 2^W - 1, and the choice is taken for every literal.",
+        0, 0, CANDS(addc_inplace_), 0, INPLACE_SAMPLES },
     [CQ_KOP_ANGLE_K] = { "angle_k", "o (N = CQ_LADDER_N bits) ^= k(A) = round(val(A) 2^N / 4pi) mod 2^N, 0 for Inf/NaN; "
         "A an f64 rail, i64 only (ABI §1.5).", 1, CQ_LADDER_N, CANDS(angle_k_), CQ_STEP_I64, 2 },
     CQ_ICMP_PREDS(ICMP_OP_)

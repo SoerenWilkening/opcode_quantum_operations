@@ -175,7 +175,23 @@ static hx_val abs_ref(const hx_val *a, uint32_t w) {
 /* The angle ladder: the host k(a), itself checked against tests/ref/k_vectors.txt (tests/test_rot.c). */
 static hx_val angle_k_ref(const hx_val *a, uint32_t w) { (void)w; return hx_of_u128(cq_angle_k(a[0].l[0], 2)); }
 
+/* The in-place adds change o: the harness wants o0 ^ ref, so ref = o0 ^ (o0 + x), o0 from hx_o0. */
+static hx_val inplace_ref(hx_val x, unsigned c) {
+    hx_val r;
+    for (uint32_t k = 0; k < CQ_LIMBS; k++) {
+        unsigned __int128 t = (unsigned __int128)hx_o0.l[k] + x.l[k] + c;
+        r.l[k] = (uint64_t)t;
+        c = (unsigned)(t >> 64);
+    }
+    return hx_xor(hx_o0, r);
+}
+static hx_val add_inplace_ref(const hx_val *a, uint32_t w) { (void)w; return inplace_ref(a[0], 0); }
+static hx_val sub_inplace_ref(const hx_val *a, uint32_t w) { return inplace_ref(hx_xor(a[0], hx_ones(w)), 1); }
+static hx_val addc_inplace_ref(const hx_val *a, uint32_t w) { (void)a; return inplace_ref(hx_ones(w), 0); }
+static int inplace(int op) { return op == CQ_KOP_ADD_INPLACE || op == CQ_KOP_SUB_INPLACE || op == CQ_KOP_ADDC_INPLACE; }
+
 static const hx_ref_fn ref_of[CQ_KOP_COUNT] = {
+    [CQ_KOP_ADD_INPLACE] = add_inplace_ref, [CQ_KOP_SUB_INPLACE] = sub_inplace_ref, [CQ_KOP_ADDC_INPLACE] = addc_inplace_ref,
     [CQ_KOP_ANGLE_K] = angle_k_ref,
 #define ICMP_REF_OF_(p, base, swap, neg) [CQ_KOP_ICMP_##p] = icmp_##p##_ref,
     CQ_ICMP_PREDS(ICMP_REF_OF_)
@@ -306,7 +322,8 @@ int depth_generate(FILE *cf, FILE *md, uint8_t choices[CQ_RANKS][CQ_KOP_COUNT][C
                 "each; `and__adj` takes none), not the gate layers; figures of the QEC side, not measured here. "
                 "So a second table per operation that has such operations: T-consuming operations / T layers / "
                 "factories, and the fewest T-consuming operations ship; ties go to fewer T layers, then the depth "
-                "rule above. Only `add` is measured this way (the other operations are too expensive to measure "
+                "rule above. Only `add` and the in-place adds of ABI §1.15 (`add_inplace`, `sub_inplace`, `addc_inplace`) "
+                "are measured this way (the other operations are too expensive to measure "
                 "twice): every other operation's QEC choice is derived, not measured: its candidate named after "
                 "add's QEC choice at that width where it has one (`ripple_and`, `restoring_ripple_and`), else its "
                 "depth choice; the kernels that call the shipped adder (mul, bit counting, the angle ladder) take "
@@ -327,8 +344,16 @@ int depth_generate(FILE *cf, FILE *md, uint8_t choices[CQ_RANKS][CQ_KOP_COUNT][C
         const cq_kernel_op *o = &cq_kernel_ops[op];
         if (!ref_of[op]) { fprintf(stderr, "depth: %s has no reference in tools/depth.c\n", o->name); rc = -1; }
         else if (memset(cell[CQ_RANK_DEPTH], 0, sizeof cell[CQ_RANK_DEPTH]), depth_measure(o, ref_of[op], cell[CQ_RANK_DEPTH], choice[CQ_RANK_DEPTH][op])) rc = -1;
+        if (!rc && inplace(op)) {   /* measured under the QEC rank too, as add was above (its table is printed by now) */
+            cq_rank_set(CQ_RANK_QEC);
+            cq_replay_t_track(1);
+            memset(cell[CQ_RANK_QEC], 0, sizeof cell[CQ_RANK_QEC]);
+            if (depth_measure(o, ref_of[op], cell[CQ_RANK_QEC], choice[CQ_RANK_QEC][op])) rc = -1;
+            cq_replay_t_track(0);
+            cq_rank_set(CQ_RANK_DEPTH);
+        }
         if (rc) continue;
-        for (int wi = 0; o != add && wi < CQ_NWIDTHS; wi++) {   /* derived: the candidate named after add's QEC choice */
+        for (int wi = 0; o != add && !inplace(op) && wi < CQ_NWIDTHS; wi++) {   /* derived: the candidate named after add's QEC choice */
             const char *name = add->cand[choice[CQ_RANK_QEC][CQ_KOP_ADD][wi]].name;
             int c = 0;   /* its name, or a name that ends in it (restoring_ripple_and) */
             while (c < o->ncand && !(ends(o->cand[c].name, name) && cell[CQ_RANK_DEPTH][c][wi].ok)) c++;
@@ -336,7 +361,7 @@ int depth_generate(FILE *cf, FILE *md, uint8_t choices[CQ_RANKS][CQ_KOP_COUNT][C
         }
         fprintf(md, "\n## %s\n\n%s\n\n", o->name, o->what);
         table(md, o, cell[CQ_RANK_DEPTH], choice[CQ_RANK_DEPTH][op], 0);
-        if (o == add) {
+        if (o == add || inplace(op)) {
             fprintf(md, "\nQEC ranking: T-consuming operations / T layers / factories.\n\n");
             table(md, o, cell[CQ_RANK_QEC], choice[CQ_RANK_QEC][op], 1);
         }
