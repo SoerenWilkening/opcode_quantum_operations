@@ -20,6 +20,10 @@ A witness is printed for the worst t when p_k is odd (then q_k * alpha_t really 
 1/2). The script then runs the circuit's integer pipeline (window, truncated product,
 rounding, negation) against k_ref.py: it must agree at guard g and fail at g - 2 on the
 witness. pi here is Stormer's formula, not k_ref.py's Machin formula.
+
+Usage: guard_search.py [N]     (default 53)
+Prints only; it generates no file. The witnesses it prints are fed to k_ref.py --bits for
+tests/ref/k_vectors.txt (that file's header).
 """
 import math
 import os

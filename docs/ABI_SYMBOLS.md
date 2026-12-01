@@ -1,7 +1,7 @@
 # ABI symbol inventory
 
-Every symbol this library defines, and the ABI symbols it must not define. Issue
-`opcode_quantum_operations-kmgy.1`. Scope is NORTH_STAR.md.
+Every symbol this library defines, and the ABI symbols it must not define. Scope is
+NORTH_STAR.md.
 
 Sources, read only, nothing copied: CQ_lang `spec/BACKEND_ABI.md` ("ABI") and
 `spec/CONSTRUCTION_RULES.md` ("CR"), both at CQ_lang commit `87a5e30e` (2026-11-17), sha256
@@ -13,7 +13,7 @@ that revision. CR wins over ABI (ABI:4, NORTH_STAR "Goal"). Every disagreement f
 
 - `<W>` is a width token. Expand it from the one width list:
 
-  `INT = i1 i6 i7 i8 i16 i17 i24 i31 i32 i48 i64 i80 i100 i128 i200` (NORTH_STAR "Widths"; ABI:77 lists fewer integers; widened 2026-11-17, see C1).
+  `INT = i1 i3 i4 i5 i6 i7 i8 i10 i13 i14 i15 i16 i17 i24 i26 i28 i29 i31 i32 i33 i40 i43 i48 i50 i56 i63 i64 i80 i100 i112 i128 i200` (`CQ_WIDTHS`, include/cq_widths.h; NORTH_STAR "Widths" and ABI:77 list fewer integers, see C1).
 
   Core symbols marked **INT+FP** also take `FP = f16 bf16 f32 f64 f80` (NORTH_STAR "Core gates
   accept the fp width tokens as bit patterns"; CR:91 names the five; ABI:77 omits `bf16`, CR
@@ -25,19 +25,11 @@ that revision. CR wins over ABI (ABI:4, NORTH_STAR "Goal"). Every disagreement f
   | `<W>` | LLVM `<T>` | C type, argument | C type, return (`measure`) | note |
   |---|---|---|---|---|
   | i1 | `i1` | `uint8_t` | `int8_t` | low bit only read; return 0 or 1, zero-extended (ABI:88) |
-  | i6 | `i6` | `uint8_t` | `int8_t` | read the low 6 bits only; return sign-extended from bit 5 |
-  | i7 | `i7` | `uint8_t` | `int8_t` | read the low 7 bits only; return sign-extended from bit 6 |
-  | i8 | `i8` | `uint8_t` | `int8_t` | return sign-extended (ABI:88) |
-  | i16 | `i16` | `uint16_t` | `int16_t` | return sign-extended (ABI:88) |
-  | i17 | `i17` | `uint32_t` | `int32_t` | read the low 17 bits only; return sign-extended |
-  | i24 | `i24` | `uint32_t` | `int32_t` | read the low 24 bits only; return sign-extended |
-  | i31 | `i31` | `uint32_t` | `int32_t` | read the low 31 bits only; return sign-extended |
-  | i32 | `i32` | `uint32_t` | `int32_t` | |
-  | i48 | `i48` | `uint64_t` | `int64_t` | read the low 48 bits only; return sign-extended |
-  | i64 | `i64` | `uint64_t` | `int64_t` | |
-  | i80 | `i80` | `unsigned __int128` | `__int128` | two GPRs; read the low 80 bits only; return sign-extended |
-  | i100 | `i100` | `unsigned __int128` | `__int128` | read the low 100 bits only; return sign-extended |
-  | i128 | `i128` | `unsigned __int128` | `__int128` | |
+  | i3 … i8 | `iN` | `uint8_t` | `int8_t` | read the low N bits only; return sign-extended from bit N−1 (i8: ABI:88) |
+  | i10 … i16 | `iN` | `uint16_t` | `int16_t` | the same (i16: ABI:88) |
+  | i17 … i32 | `iN` | `uint32_t` | `int32_t` | the same |
+  | i33 … i64 | `iN` | `uint64_t` | `int64_t` | the same |
+  | i80 … i128 | `iN` | `unsigned __int128` | `__int128` | two GPRs; the same |
   | i200 | `i200` | four `uint64_t` limbs, low first | `cqrt_u256` (32 bytes) | registers and stack as in "Calling convention" below (one more unused `uint64_t` where the literal starts at r9); measure returns through a hidden pointer; bits at and above 200 ignored in arguments, 0 in results |
   | f16 | `half` | `_Float16` | `_Float16` | |
   | bf16 | `bfloat` | `_Float16` | `_Float16` | holds the bits; same register (XMM0) as `bfloat`, and clang at -O0 rounds a `__bf16` parameter through float, losing subnormals and NaN payloads |
@@ -46,7 +38,7 @@ that revision. CR wins over ABI (ABI:4, NORTH_STAR "Goal"). Every disagreement f
   | f80 | `x86_fp80` | `long double` | `long double` | x86-64 only |
 
   The C column is ours, not the ABI's: the ABI gives LLVM types only. Checked on this machine
-  (x86_64, Apple clang 17, and LLVM 19.1.7 since kmgy.33) by compiling IR calls: `i7` goes in one GPR, `i80` and `i100` in two GPRs like
+  (x86_64, Apple clang 17 and LLVM 19.1.7) by compiling IR calls: `i7` goes in one GPR, `i80` and `i100` in two GPRs like
   `i128` (and comes back in RAX:RDX), `half`/`bfloat` in XMM0, `x86_fp80` on the stack. A C
   `_BitInt(100)` would be passed in memory, so it is not used. The backend reads only the low W
   bits of any narrow integer argument (ABI:87, CR:144), so the unused high bits are garbage.
@@ -56,7 +48,7 @@ that revision. CR wins over ABI (ABI:4, NORTH_STAR "Goal"). Every disagreement f
   spellings. Every variant is its own row in the core tables, because the ABI lists them
   separately.
 
-## Calling convention: reference toolchain and wide literals (2026-11-17, kmgy.33)
+## Calling convention: reference toolchain and wide literals
 
 The reference for how arguments cross is **LLVM 19.1.7** (Homebrew `llvm@19`,
 `/usr/local/opt/llvm@19/bin/clang`): CQ_lang pins exactly it to compile the programs that call this
@@ -90,7 +82,7 @@ argument on the stack exactly as LLVM 19 does, whatever compiler builds the libr
 ternary shape macros (`CQ_TPL_TERN_PARAMS_`, `include/cq_template.h`) count r per operand, so this
 follows the width list and the shapes. Today it is exactly `cq_template_{fshl,fshr}_i200_qll`,
 `_lql` (third operand, r = 1 + 4), `_llq_unc` (second operand, r = 1 + 4) and
-`cq_template_select_i200_ll` (second arm, r = 1 + 4; added by kmgy.14). Core, tape `_lit`,
+`cq_template_select_i200_ll` (second arm, r = 1 + 4). Core, tape `_lit`,
 bus, rotations, the binary `_hl`/`_lh` shapes and every other ternary shape start a wide literal
 at r ≤ 4 and are unchanged. ABI:1050-1052 ("N/64 registers when all fit, else all on the stack
 with the remaining registers skipped") does not match LLVM 19.1.7 for r = 3 and r = 4, which
@@ -122,6 +114,9 @@ split, and does not say that later arguments do not use a skipped register.
 | 16 | `cqrt_pop` | `uint32_t cqrt_pop(void)` | 1.12 (ABI:622) | none |
 | 17 | `cqrt_invert_begin` | `void cqrt_invert_begin(void)` | 1.13 (ABI:639) | none |
 | 18 | `cqrt_invert_end` | `void cqrt_invert_end(void)` | 1.13 (ABI:639) | none |
+| 18a | `cqrt_add_<W>` | `void cqrt_add_<W>(uint32_t s, uint32_t d)` (d += s in place) | 1.15 (after this inventory's revision) | INT |
+| 18b | `cqrt_sub_<W>` | `void cqrt_sub_<W>(uint32_t s, uint32_t d)` (d −= s in place) | 1.15 | INT |
+| 18c | `cqrt_addc_<W>` | `void cqrt_addc_<W>(uint32_t h, <T> lit)` (h += lit in place) | 1.15 | INT |
 
 ## Angle ladder, §1.5 and §1.7 (in scope: NORTH_STAR "Angle ladder")
 
@@ -187,11 +182,11 @@ f32/f64/f80 (ABI:380-386, CR:193-195).
 | 48 | `cqrt_abort_i1` | `void cqrt_abort_i1(uint32_t f)` | 1.11 (ABI:600) | i1 only |
 
 There is no uncontrolled `cqrt_tape_effect` (ABI:597). The five INPUT rows of the host-boundary
-table (ABI:514-518) are behaviour, not symbols; NORTH_STAR makes three of them a hard error, overruled 2026-11-17: the ABI wins and they are in scope (C4, kmgy.28).
+table (ABI:514-518) are behaviour, not symbols; they are in scope (C4).
 
 ### Symbols affected by the fp width tokens
 
-Rows 1, 3, 4, 5, 11-14, 19, 20, 24-39, 44-47: every core row whose name has `<W>`. The rows without `<W>` (or fixed at `i1`/`i8`) are unaffected. ABI:1019-1022 confirms the fp
+Rows 1, 3, 4, 5, 11-14, 19, 20, 24-39, 39e, 39f (`cqrt_keep_<W>`), 44-47: every core row whose name has `<W>`, except 18a-18c (integer widths only). The rows without `<W>` (or fixed at `i1`/`i8`) are unaffected. ABI:1019-1022 confirms the fp
 widths reach the backend only through §1 (`alloc`, `copy`, `measure`, `ry` and its forms, tape
 writes), and the bus rows carry them by ABI:380-382.
 
@@ -238,48 +233,48 @@ Shape → forward C signature (handles `uint32_t`, return `uint32_t` o):
 | `_qql` etc. | | | each `l` slot is `<T>`, each `q` slot `uint32_t` |
 | unary | `(uint32_t a)` | | |
 
-| # | op | ABI § | shapes (forward; each also `_unc`) | result | widths | issue |
-|---|---|---|---|---|---|---|
-| 49 | `add` | 2.2 (ABI:728) | bare, `_hl` | W | INT | kmgy.10 |
-| 50 | `sub` | 2.2 (ABI:729) | bare, `_hl`, `_lh` | W | INT | kmgy.10 |
-| 51 | `mul` | 2.2 (ABI:730) | bare, `_hl` | W | INT | kmgy.11 |
-| 52 | `udiv` | 2.2 (ABI:731) | bare, `_hl`, `_lh` | W | INT (i100, i128: EXTEND, ABI:750) | kmgy.12 |
-| 53 | `urem` | 2.2 (ABI:732) | bare, `_hl`, `_lh` | W | INT (same) | kmgy.12 |
-| 54 | `sdiv` | 2.2 (ABI:733) | bare, `_hl`, `_lh` | W | INT (same) | kmgy.12 |
-| 55 | `srem` | 2.2 (ABI:734) | bare, `_hl`, `_lh` | W | INT (same) | kmgy.12 |
-| 56 | `and` | 2.3 (ABI:755) | bare, `_hl` | W | INT | kmgy.13 |
-| 57 | `or` | 2.3 (ABI:755) | bare, `_hl` | W | INT | kmgy.13 |
-| 58 | `xor` | 2.3 (ABI:755) | bare, `_hl` | W | INT | kmgy.13 |
-| 59 | `shl` | 2.3 (ABI:756) | bare, `_hl`, `_lh` | W | INT (rail amount at i7, i100: reduce mod W first, ABI:768-772) | kmgy.13 |
-| 60 | `lshr` | 2.3 (ABI:756) | bare, `_hl`, `_lh` | W | INT (same) | kmgy.13 |
-| 61 | `ashr` | 2.3 (ABI:756) | bare, `_hl`, `_lh` | W | INT (same) | kmgy.13 |
-| 62 | `fshl` | 2.3 (ABI:757) | bare, `_qql`, `_qlq`, `_qll`, `_lqq`, `_lql`, `_llq` | W | INT (same) | kmgy.13 (implicit) |
-| 63 | `fshr` | 2.3 (ABI:757) | as `fshl` | W | INT (same) | kmgy.13 (implicit) |
-| 64 | `icmp_<pred>` | 2.4 (ABI:782) | bare, `_hl` (never `_lh`) | i1 | INT | kmgy.14 |
-| 65 | `select` | 2.5 (ABI:804) | bare, `_hl`, `_lh`, `_ll` (arms) | W | INT | kmgy.14 |
-| 66 | `zext` | 2.6 (ABI:820) | unary, `_<W>_to_<W2>`, W < W2 | W2 | pairs of INT | kmgy.15 |
-| 67 | `sext` | 2.6 (ABI:820) | unary, `_<W>_to_<W2>`, W < W2 | W2 | pairs of INT | kmgy.15 |
-| 68 | `trunc` | 2.6 (ABI:820) | unary, `_<W>_to_<W2>`, W > W2 | W2 | pairs of INT | kmgy.15 |
-| 69 | `uadd_overflow` | 2.7 (ABI:849) | bare, `_hl` | i1 | INT | kmgy.10 |
-| 70 | `sadd_overflow` | 2.7 (ABI:849) | bare, `_hl` | i1 | INT | kmgy.10 |
-| 71 | `usub_overflow` | 2.7 (ABI:849) | bare, `_hl`, `_lh` | i1 | INT | kmgy.10 |
-| 72 | `ssub_overflow` | 2.7 (ABI:849) | bare, `_hl`, `_lh` | i1 | INT | kmgy.10 |
-| 73 | `umul_overflow` | 2.7 (ABI:849) | bare, `_hl` | i1 | INT | kmgy.10 or .11 (see G1) |
-| 74 | `smul_overflow` | 2.7 (ABI:849) | bare, `_hl` | i1 | INT | kmgy.10 or .11 (see G1) |
-| 75 | `uadd_sat` | 2.7 (ABI:850) | bare, `_hl` | W | INT | kmgy.10 |
-| 76 | `usub_sat` | 2.7 (ABI:850) | bare, `_hl`, `_lh` | W | INT | kmgy.10 |
-| 77 | `sadd_sat` | 2.7 (ABI:851) | bare, `_hl` | W | INT | kmgy.10 |
-| 78 | `ssub_sat` | 2.7 (ABI:851) | bare, `_hl`, `_lh` | W | INT | kmgy.10 |
-| 79 | `smax` | 2.7 (ABI:852) | bare, `_hl` | W | INT | kmgy.14 |
-| 80 | `smin` | 2.7 (ABI:852) | bare, `_hl` | W | INT | kmgy.14 |
-| 81 | `umax` | 2.7 (ABI:852) | bare, `_hl` | W | INT | kmgy.14 |
-| 82 | `umin` | 2.7 (ABI:852) | bare, `_hl` | W | INT | kmgy.14 |
-| 83 | `abs` | 2.7 (ABI:853) | unary | W | INT | kmgy.14 |
-| 84 | `ctlz` | 2.8 (ABI:877) | unary | W | INT | kmgy.16 |
-| 85 | `cttz` | 2.8 (ABI:877) | unary | W | INT | kmgy.16 |
-| 86 | `ctpop` | 2.8 (ABI:878) | unary | W | INT | kmgy.16 |
-| 87 | `bswap` | 2.8 (ABI:879) | unary | W | **i16 i32 i48 i64 i80 i128 only** ("W a multiple of 16"; list `CQ_WIDTHS_X16`) | kmgy.25 |
-| 88 | `bitreverse` | 2.8 (ABI:880) | unary | W | INT | **none** (kmgy.25) |
+| # | op | ABI § | shapes (forward; each also `_unc`) | result | widths |
+|---|---|---|---|---|---|
+| 49 | `add` | 2.2 (ABI:728) | bare, `_hl` | W | INT |
+| 50 | `sub` | 2.2 (ABI:729) | bare, `_hl`, `_lh` | W | INT |
+| 51 | `mul` | 2.2 (ABI:730) | bare, `_hl` | W | INT |
+| 52 | `udiv` | 2.2 (ABI:731) | bare, `_hl`, `_lh` | W | INT (i100, i128: EXTEND, ABI:750) |
+| 53 | `urem` | 2.2 (ABI:732) | bare, `_hl`, `_lh` | W | INT (same) |
+| 54 | `sdiv` | 2.2 (ABI:733) | bare, `_hl`, `_lh` | W | INT (same) |
+| 55 | `srem` | 2.2 (ABI:734) | bare, `_hl`, `_lh` | W | INT (same) |
+| 56 | `and` | 2.3 (ABI:755) | bare, `_hl` | W | INT |
+| 57 | `or` | 2.3 (ABI:755) | bare, `_hl` | W | INT |
+| 58 | `xor` | 2.3 (ABI:755) | bare, `_hl` | W | INT |
+| 59 | `shl` | 2.3 (ABI:756) | bare, `_hl`, `_lh` | W | INT (rail amount at a W that is not a power of two: reduce mod W first, ABI:768-772) |
+| 60 | `lshr` | 2.3 (ABI:756) | bare, `_hl`, `_lh` | W | INT (same) |
+| 61 | `ashr` | 2.3 (ABI:756) | bare, `_hl`, `_lh` | W | INT (same) |
+| 62 | `fshl` | 2.3 (ABI:757) | bare, `_qql`, `_qlq`, `_qll`, `_lqq`, `_lql`, `_llq` | W | INT (same) |
+| 63 | `fshr` | 2.3 (ABI:757) | as `fshl` | W | INT (same) |
+| 64 | `icmp_<pred>` | 2.4 (ABI:782) | bare, `_hl` (never `_lh`) | i1 | INT |
+| 65 | `select` | 2.5 (ABI:804) | bare, `_hl`, `_lh`, `_ll` (arms) | W | INT |
+| 66 | `zext` | 2.6 (ABI:820) | unary, `_<W>_to_<W2>`, W < W2 | W2 | pairs of INT |
+| 67 | `sext` | 2.6 (ABI:820) | unary, `_<W>_to_<W2>`, W < W2 | W2 | pairs of INT |
+| 68 | `trunc` | 2.6 (ABI:820) | unary, `_<W>_to_<W2>`, W > W2 | W2 | pairs of INT |
+| 69 | `uadd_overflow` | 2.7 (ABI:849) | bare, `_hl` | i1 | INT |
+| 70 | `sadd_overflow` | 2.7 (ABI:849) | bare, `_hl` | i1 | INT |
+| 71 | `usub_overflow` | 2.7 (ABI:849) | bare, `_hl`, `_lh` | i1 | INT |
+| 72 | `ssub_overflow` | 2.7 (ABI:849) | bare, `_hl`, `_lh` | i1 | INT |
+| 73 | `umul_overflow` | 2.7 (ABI:849) | bare, `_hl` | i1 | INT |
+| 74 | `smul_overflow` | 2.7 (ABI:849) | bare, `_hl` | i1 | INT |
+| 75 | `uadd_sat` | 2.7 (ABI:850) | bare, `_hl` | W | INT |
+| 76 | `usub_sat` | 2.7 (ABI:850) | bare, `_hl`, `_lh` | W | INT |
+| 77 | `sadd_sat` | 2.7 (ABI:851) | bare, `_hl` | W | INT |
+| 78 | `ssub_sat` | 2.7 (ABI:851) | bare, `_hl`, `_lh` | W | INT |
+| 79 | `smax` | 2.7 (ABI:852) | bare, `_hl` | W | INT |
+| 80 | `smin` | 2.7 (ABI:852) | bare, `_hl` | W | INT |
+| 81 | `umax` | 2.7 (ABI:852) | bare, `_hl` | W | INT |
+| 82 | `umin` | 2.7 (ABI:852) | bare, `_hl` | W | INT |
+| 83 | `abs` | 2.7 (ABI:853) | unary | W | INT |
+| 84 | `ctlz` | 2.8 (ABI:877) | unary | W | INT |
+| 85 | `cttz` | 2.8 (ABI:877) | unary | W | INT |
+| 86 | `ctpop` | 2.8 (ABI:878) | unary | W | INT |
+| 87 | `bswap` | 2.8 (ABI:879) | unary | W | **i16 i32 i48 i64 i80 i112 i128 only** ("W a multiple of 16"; list `CQ_WIDTHS_X16`) |
+| 88 | `bitreverse` | 2.8 (ABI:880) | unary | W | INT |
 
 Examples of the spelling: `cq_template_icmp_slt_i64_hl`, `cq_template_select_i8_lh`,
 `cq_template_fshl_i32_qll`, `cq_template_zext_i1_to_i32`, `cq_template_sub_i64_hl_unc`
@@ -287,9 +282,8 @@ Examples of the spelling: `cq_template_icmp_slt_i64_hl`, `cq_template_select_i8_
 
 Notes on widths:
 
-- Casts expand over pairs of `INT`: with the 15 widths, 105 `zext`, 105 `sext`, 105 `trunc` pairs
-  (every ordered pair, `include/cq_cast_pairs.h`; the 28 written here first counted the 8 widths
-  of the first list, corrected 2026-11-18, kmgy.23). Every corpus pair (ABI:820) lies inside `INT`.
+- Casts expand over pairs of `INT`: with the 32 widths, 496 `zext`, 496 `sext`, 496 `trunc` pairs
+  (every ordered pair, `include/cq_cast_pairs.h`). Every corpus pair (ABI:820) lies inside `INT`.
 - `i1` is in `INT` for every template; the grammar allows it, and the ops degenerate (a shift by
   `k mod 1` is the identity, `icmp_slt_i1` is signed on one bit). §2.12 asks for `abs_i1`,
   `select_i1` and the `i1` bitwise ops (ABI:1034-1047).
@@ -301,16 +295,17 @@ Notes on widths:
 
 - Operations (ABI §4 counting, ABI:1107): 25 core operations, all in scope; 40 of the 66 template
   operations in scope (rows 49-88). 65 in-scope operations of 91.
-- Name patterns: 48 core (rows 1-48) and 95 forward template patterns (counting `icmp_<pred>` and
-  each cast as one pattern), each with its `_unc`: 190. In total 238 in-scope name patterns.
-- Symbols at the 15 integer widths and 5 fp tokens (2026-11-18, kmgy.23): 620 `cqrt_*` (30 per
-  width token times 20, plus 20 without one; 22 since `cqrt_qram_object`, `cqrt_qram_unbound`, `cqrt_qram_pointer` and `cqrt_qram_data`, 2026-11-24) and 3912 `cq_template_*` (1956 forward, each with its
-  `_unc`), 4532 in all. `tests/abi_expected.c` generates the list from the rules above and the
-  `abi_symbols` test compares it with the archives (docs/COMPLETENESS.md).
+- Name patterns: 59 core (rows 1-48, 18a-18c and 39a-39f, row 39f holding three) and 95 forward
+  template patterns (counting `icmp_<pred>` and each cast as one pattern), each with its `_unc`: 190.
+  In total 249 in-scope name patterns.
+- Symbols at the 32 integer widths and 5 fp tokens: 1304 `cqrt_*` (32 per width token times 37,
+  3 more per integer width (§1.15), plus 24 without one) and 9966 `cq_template_*` (4983 forward,
+  each with its `_unc`), 11270 in all. `tests/abi_expected.c` generates the list from the rules
+  above and the `abi_symbols` test compares it with the archive (docs/COMPLETENESS.md).
 
 ## Out of scope (must not be defined)
 
-`kmgy.23` checks these are absent. Defining a float template would also shadow the compiler's
+The `abi_symbols` test checks these are absent. Defining a float template would also shadow the compiler's
 library ("a symbol it defines itself is taken instead of the library's", ABI:985-986).
 
 | symbols | ABI § | why |
@@ -334,46 +329,37 @@ every `*_inv` template, the controlled arithmetic grid, `cqrt_qram_alloc_host_<W
 `cq_template_qrom_load_<W>[_s]`, the `i32`-index `_hl` bus forms, `cqrt_qram_alloc_<W>` for W
 other than i8 or n > 0.
 
-## (a) Template grouping: ABI vs issues kmgy.10-16
+## (a) Template grouping
 
 The ABI groups by section: §2.2 arithmetic `add sub mul udiv sdiv urem srem`; §2.3 bitwise and
 shifts `and or xor shl lshr ashr fshl fshr`; §2.4 compare `icmp`; §2.5 `select`; §2.6 casts
 `zext sext trunc`; §2.7 overflow, saturating, min/max, abs (15 ops); §2.8 bit counting `ctlz cttz
-ctpop bswap bitreverse` (ABI:1131-1138). The issue column above maps each row.
+ctpop bswap bitreverse` (ABI:1131-1138). Dependencies between the groups:
 
-- **G1.** `umul_overflow`, `smul_overflow` are claimed by no issue by name. kmgy.10 says "with
-  overflow" next to add/sub; the ABI builds them from the 2W-bit product (ABI:860-862), which is
-  kmgy.11's multiplier. Suggest kmgy.11.
-- **G2.** `bswap` and `bitreverse` are covered by no issue (kmgy.16 names only ctpop, ctlz,
-  cttz). Filed as kmgy.25.
-- **G3.** `fshl`, `fshr` are not named in kmgy.13 but are in the ABI's "bitwise and shifts".
-  Their rail-amount form needs `icmp_eq` and `select` (kmgy.14) and, at i7/i100, `urem` by a
-  literal (kmgy.12) (ABI:773-777); so do `shl lshr ashr` by a rail at i7/i100 (ABI:768-772).
-  kmgy.13 therefore depends on kmgy.12 and kmgy.14.
-- **G4.** kmgy.10 names `neg`, kmgy.13 names `not`: neither is a symbol (see notes above).
-- **G5.** `abs` (kmgy.14) is built from `sub` (kmgy.10), and the saturating ops (kmgy.10) from
-  `select` (kmgy.14) (ABI:868-872). A cross dependency, not a gap.
-- **G6.** The angle ladder (kmgy.17/18) needs the wide multiplier, adder, a shift or table
-  lookup, and a conditional negate (ABI:284-293); the tape INPUT merge needs `icmp_eq_<W>_hl`
-  (ABI:610-614).
-
-No re-cut beyond G1 and G2 is needed.
+- `umul_overflow`, `smul_overflow`: the ABI builds them from the 2W-bit product (ABI:860-862),
+  the multiplier.
+- `fshl`, `fshr`: their rail-amount form needs `icmp_eq` and `select` and, at a W that is not a
+  power of two, `urem` by a literal (ABI:773-777); so do `shl lshr ashr` by a rail at such a W
+  (ABI:768-772).
+- `abs` is built from `sub`, and the saturating ops from `select` (ABI:868-872).
+- The angle ladder needs the wide multiplier, adder, a shift or table lookup, and a conditional
+  negate (ABI:284-293); the tape INPUT merge needs `icmp_eq_<W>_hl` (ABI:610-614).
 
 ## (b) Link order and archive split
 
 ABI:102-104 names two archives in the order `main.o [lowered libraries (rule 27)] libcq_templates.a
-libcq_runtime.a` (a referencing archive before the one it references). User decision 2026-11-18
-(kmgy.42): one archive, `libcq_backend.a`, holds both, so the link is
+libcq_runtime.a` (a referencing archive before the one it references). User decision 2026-11-18:
+one archive, `libcq_backend.a`, holds both, so the link is
 `main.o [lowered libraries] libcq_backend.a <gate backend>` and no order between the two exists. The
 layering the split enforced stays a source rule, tested by `templates_layering`:
 
 - `libcq_backend.a`: every `cqrt_*` symbol (rows 1-48) and every `cq_template_*` symbol (rows 49-88
   and their `_unc`).
 - Nothing compiled from outside `src/templates/` references a `cq_template_*` symbol. The runtime
-  needs integer circuits itself (G6: the angle ladder, the tape INPUT merge), so the integer
+  needs integer circuits itself (the angle ladder, the tape INPUT merge), so the integer
   kernels (the gate emitters) are in `src/kernels/` under internal names, and the `cq_template_*`
   entry points in `src/templates/` call them.
-- `libcq_gates_replay.a` (the seven `__quantum__qis__*` operations) stays separate and comes
+- `libcq_gates_replay.a` (the nine `__quantum__qis__*` operations) stays separate and comes
   after `libcq_backend.a`; NORTH_STAR "Done when" 1 allows any other definition there.
 - Shared-library builds need no order (ABI:111-114). Either way one process holds one copy of the
   backend (ABI:116-119).
@@ -416,7 +402,7 @@ inconsistent:
   templates at `i6 i17 i24 i31 i48 i80 i200` (`and_hl i6`, `bitreverse i6`, `select_i80`,
   `shl_i200_hl`, `trunc_i64_to_i17`, …; ABI:1017-1052). With `INT` alone a program using
   floats does not link. `i200` literals also need the N > 128 argument passing of ABI:1050-1052.
-  Filed as kmgy.26. **Resolved 2026-11-17:** `INT` now includes `i6 i17 i24 i31 i48 i80 i200`
+  **Resolved 2026-11-17:** `INT` includes `i6 i17 i24 i31 i48 i80 i200`
   (include/cq_widths.h); kept here as the record of why.
 - **C2. P as rz.** ABI:309-310 "It is not Rz … Implement exactly P." NORTH_STAR emits P as `rz`.
   The difference is a global phase as long as the gate is never under a control, which holds for
@@ -432,16 +418,14 @@ inconsistent:
 - **C4. Tape INPUT rows.** NORTH_STAR makes the INPUT rows that merge under a quantum predicate,
   length or stream a hard error; the ABI requires them (ABI:516-518) and CR:11 has no decline
   path. The INPUT row with a quantum buffer ADDRESS (ABI:515) is named neither as first-version
-  work nor as a hard error. **Outcome 2026-11-17:** the ABI wins; the INPUT rows are in scope (issue kmgy.28).
-- **C5. Quantum-address cap.** `docs/QRAM.md` makes more than the configured number of quantum
-  address bits a hard error. The ABI has no such error: R is any superset the backend can prove
-  (ABI:414-419). A deviation, like C4.
-  **Outcome 2026-11-17:** the cap stays as our build-time resource limit; the decoder is fan-out.
+  work nor as a hard error. **Outcome 2026-11-17:** the ABI wins; the INPUT rows are in scope.
+- **C5. Quantum-address cap.** A hard error for more than a configured number of quantum
+  address bits is not in the ABI: R is any superset the backend can prove (ABI:414-419).
+  **Outcome:** no access aborts on its bit count. Q, the run-time setting `CQ_MAX_QADDR_BITS`, is
+  the memory size of ABI §1.10: a registration that takes the objects above 2^Q cells aborts
+  (src/qram.c). The decoder is fan-out.
 - **C6. Section range.** NORTH_STAR's §2.2-§2.8 vs ABI:96's §2.2-§2.7 (D1).
 - **C7. Width tokens for core gates.** NORTH_STAR says core gates take the fp tokens but does not
-  list them, and the one width list (kmgy.2's X-macro) is integer only. Core rows marked INT+FP
-  need a second list `f16 bf16 f32 f64 f80`. `f80` needs x86-64 (`long double` is x87); this
+  list them, and the one width list (`CQ_WIDTHS`) is integer only. Core rows marked INT+FP
+  take a second list, `CQ_FP_WIDTHS` = `f16 bf16 f32 f64 f80` (include/cq_widths.h). `f80` needs x86-64 (`long double` is x87); this
   machine is x86_64, but NORTH_STAR names no target while CR:68 fixes x86-64.
-- **C8. kmgy.7.** Says "`cqrt_ry_<W>`, `rz_i1` and their controlled forms for a classical angle
-  rail". `rz_i1` has no controlled form, and "k computed on the host" belongs to the classical
-  `A` of `ry_qangle`/`rz_qangle` (ABI:304-305), not to `ry_<W>(h, θ)`, whose θ is a plain double.

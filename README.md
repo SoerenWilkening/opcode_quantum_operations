@@ -38,15 +38,15 @@ Requirements: a C11 compiler and CMake 3.20 or newer. Nothing else.
 ```sh
 cmake -S . -B build
 cmake --build build -j
-ctest --test-dir build -j4        # optional, about 40 s
+ctest --test-dir build -j4        # optional, about 6 minutes (the depth test alone about 5.5)
 ```
 
-This produces two static archives in `build/`:
+This produces four static archives in `build/`:
 
 | archive | contents |
 |---|---|
 | `libcq_backend.a` | the `cq_template_*` integer operations and the `cqrt_*` runtime: allocation, measurement, rotations, memory bus, tape, invert regions |
-| `libcq_gates_replay.a` | a classical definition of the seven operations, with gate and depth counters |
+| `libcq_gates_replay.a` | a classical definition of the nine operations, with gate and depth counters |
 | `libcq_gates_trace.a` | a definition that keeps no state and prints a qec-trace-viewer trace: to the file named by `CQ_TRACE`, else stdout |
 | `libcq_gates_count.a` | a definition that stores nothing but counters and reports gates, depth and qubits: to the file named by `CQ_COUNT`, else stdout |
 
@@ -58,8 +58,9 @@ memory size (ABI §1.10): the registered objects hold at most 2^Q cells. It is a
 the environment variable `CQ_MAX_QADDR_BITS` (0..24).
 
 The calling-convention tests compile LLVM IR with LLVM 19.1.7, the version CQ_lang pins. They
-look for it at `/usr/local/opt/llvm@19` (override with `-DCQ_LLVM_PREFIX=<prefix>`) and are
-skipped when it is missing.
+look for it at `/usr/local/opt/llvm@19` (override with `-DCQ_LLVM_PREFIX=<prefix>`). When it is
+missing they are compiled by the build's compiler if that is a clang, and `ir_abi_reference` reports
+Skipped; with no clang they are not built.
 
 Tested on x86-64 macOS only.
 
@@ -75,7 +76,7 @@ This copies the four archives to `<prefix>/lib` and the public headers (`cqrt.h`
 
 ## Link
 
-Link a lowered program against the backend archive, followed by a definition of the seven
+Link a lowered program against the backend archive, followed by a definition of the nine
 operations:
 
 ```sh
@@ -180,7 +181,8 @@ bits used there get neighbouring indices (`CQ_SLICE_LANES` of them per bit posit
 operations on different bit positions can overlap. The indices are then no longer dense:
 `QEC_LOGICAL_QUBITS` must exceed the highest index used, not the `qubits` count.
 
-Measured before the temporary AND was introduced, with `examples/superposition_add.c` (88 logical gates, 29 qubits): without noise
+Measured with a local example, an addition on a superposition (88 logical gates, 29 qubits; `examples/` is
+not in the repository), built without the temporary AND: without noise
 at d = 3, under 1 s, 1095 T states, depth 56273, no failure; at d = 7 with
 `QEC_P="1e-4 1e-4 1e-4" QEC_FACTORIES=4`, 7 s, depth 56547, no failure in the one shot.
 
@@ -193,7 +195,7 @@ rotations and Toffolis dominate the cost.
 ### Your own gate backend
 
 Replace `-lcq_gates_replay` with your own gate backend: a definition of the nine operations. The order matters with GNU ld:
-the backend calls the seven operations. On Linux add
+the backend calls the nine operations. On Linux add
 `-ldl -lm`.
 
 ## How the circuits are built

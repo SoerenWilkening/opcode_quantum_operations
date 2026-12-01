@@ -1,4 +1,4 @@
-/* Host side of the IR calling-convention test (kmgy.29, kmgy.33): the checked-in caller.ll is
+/* Host side of the IR calling-convention test: the checked-in caller.ll is
  * compiled by the reference LLVM (CMakeLists.txt, CQ_LLVM_PREFIX), calls the core, template and tape
  * entry points as LLVM IR would, and prints "FAIL <width>: <symbol> ...".
  * Here: refuse a stale caller.ll (a width added to cq_widths.h without regenerating) and run it. */

@@ -1,4 +1,4 @@
-/* The angle ladder for an angle rail with a qubit (kmgy.18; BACKEND_ABI §1.5, §1.7): K = k(A) on a
+/* The angle ladder for an angle rail with a qubit (BACKEND_ABI §1.5, §1.7): K = k(A) on a
  * tape (src/kernels/ladder.c), N rotations controlled by K's bits, the tape undone (the reduction
  * again; K and every scratch bit back to |0>). The rotations are diagonal in K and about one axis, so
  * inv = 1 (cq_invert) is the same sequence with every angle negated. Inf/NaN gives K = 0: no rotation

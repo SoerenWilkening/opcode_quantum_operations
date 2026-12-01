@@ -3,7 +3,7 @@
  * Process-global state, as the ABI has no context parameter; single-threaded.
  *
  * Every gate goes through the emitter, which folds classical operands per
- * NORTH_STAR's table and calls the seven __quantum__qis__* functions directly.
+ * NORTH_STAR's table and calls the nine __quantum__qis__* functions directly.
  *
  * Coinciding operands (the emitter never emits a gate with a repeated qubit):
  *   - CCX with both controls the same bit, or the same qubit: a & a = a, so it

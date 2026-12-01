@@ -1,4 +1,4 @@
-/* cqrt_invert_begin/end, BACKEND_ABI §1.13 and CR rule 17 (kmgy.8).
+/* cqrt_invert_begin/end, BACKEND_ABI §1.13 and CR rule 17.
  *
  * One flat list of recorded calls and a stack of region starts. A call recorded inside a region
  * is run when the outermost region ends: `end` reverses the innermost region's slice of the list

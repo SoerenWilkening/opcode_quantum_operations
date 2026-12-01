@@ -1,4 +1,4 @@
-/* ABI §2.8 bswap and bitreverse (kmgy.25): every public symbol at every width through the
+/* ABI §2.8 bswap and bitreverse: every public symbol at every width through the
  * sampled harness in both modes, the cost of a wire permutation asserted exactly, the
  * width lists checked, and the link check. Always asserts. */
 #undef NDEBUG

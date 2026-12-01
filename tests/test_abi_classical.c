@@ -1,4 +1,4 @@
-/* NORTH_STAR "Done when" 3 (kmgy.23): one all-classical program that calls every core family and
+/* NORTH_STAR "Done when" 3: one all-classical program that calls every core family and
  * every integer template family at every width, with classical operands only, emits no gate and
  * takes no qubit. Through the public entry points, as a lowered program would.
  *

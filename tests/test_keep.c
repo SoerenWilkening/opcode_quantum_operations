@@ -237,7 +237,7 @@ static void regions(void) {
     printf("regions: no gate, the same rails on a later run, nesting, a first run inside cqrt_invert: ok\n");
 }
 
-/* 6. No region open: a store inside cqrt_invert is a flush point with a fresh slot, as before. */
+/* 6. No region open: a store inside cqrt_invert is a flush point with a fresh slot. */
 static void unchanged(void) {
     uint64_t a = cell();
     poke(a, 9, 1);

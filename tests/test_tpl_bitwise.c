@@ -1,4 +1,4 @@
-/* ABI §2.3 and, or, xor, shl, lshr, ashr, fshl, fshr (kmgy.13): every public symbol at every
+/* ABI §2.3 and, or, xor, shl, lshr, ashr, fshl, fshr: every public symbol at every
  * width through the sampled harness in both modes; the shift amount also at 0, 1, W-1, W, W+1,
  * 2W and 2^W-1 (CR §2: amount mod W); the cost of the literal shapes; the link check.
  * Literals carry garbage above bit W-1 (only the low W bits may be read). Always asserts. */
@@ -210,7 +210,7 @@ static void cost_lit_value(const sym *s, uint32_t max_depth) {
     cq_rail_free(h[1]);
 }
 
-/* kmgy.32: the two k mod W reductions agree. One harness op runs both candidates onto o, so o ^=
+/* The two k mod W reductions agree. One harness op runs both candidates onto o, so o ^=
  * f_old ^ f_new must leave o as it was. */
 static const cq_kernel *cand_old, *cand_new;
 static void both_op(int32_t o, const int32_t *a, uint32_t w) {

@@ -1,4 +1,4 @@
-/* ABI §2.8 ctpop, ctlz, cttz (kmgy.16): every public symbol at every width through the sampled
+/* ABI §2.8 ctpop, ctlz, cttz: every public symbol at every width through the sampled
  * harness in both modes with ancillae checked back to |0>, pinned edge values, cq_invert, the
  * link check. Always asserts. */
 #undef NDEBUG

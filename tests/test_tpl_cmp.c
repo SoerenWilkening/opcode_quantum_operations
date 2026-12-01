@@ -1,4 +1,4 @@
-/* ABI §2.4 icmp_<pred>, §2.5 select, §2.7 smax smin umax umin abs (kmgy.14): every public symbol,
+/* ABI §2.4 icmp_<pred>, §2.5 select, §2.7 smax smin umax umin abs: every public symbol,
  * every shape, every width, through the sampled harness in both modes, ancillae checked back to |0>;
  * pinned edge pairs (equal, adjacent, differing only in the sign bit, only in the top or bottom limb);
  * the inverted call; the internal flag and select API with recorded targets; the link check.
@@ -150,7 +150,7 @@ static const uint32_t cond_w[HX_MAX_ARGS] = { 1 };
 #define ABS_(n, bits) SHAPE_(abs_##n, n, 0, bits, 1, NULL, REF2_(ABS), NONE_, \
     T_(abs, n)(A0), T_(abs, n##_unc)(dst, A0), NONE_, BARE_SAMPLES(bits))
 
-/* X(name, OP, flag result): the binary ops of this issue. */
+/* X(name, OP, flag result): the binary ops of this file. */
 #define OPS_(X, ...) \
     X(icmp_eq, EQ, 1, __VA_ARGS__) X(icmp_ne, NE, 1, __VA_ARGS__) X(icmp_ugt, UGT, 1, __VA_ARGS__) \
     X(icmp_uge, UGE, 1, __VA_ARGS__) X(icmp_ult, ULT, 1, __VA_ARGS__) X(icmp_ule, ULE, 1, __VA_ARGS__) \
@@ -235,7 +235,7 @@ static void check_api(void) {
     printf("cq_cmp, cq_select with recorded targets: ok\n");
 }
 
-/* kmgy.37: cq_select on overlapping slices of one rail x (a barrel stage), m = w - s bits:
+/* cq_select on overlapping slices of one rail x (a barrel stage), m = w - s bits:
  * o ^= c ? x[i] : x[i+s], every kind, o plain or recorded, both modes, ancillae clean; and its depth
  * equals the depth on disjoint arms. The public select with both arms one rail: o = that rail. */
 static int ov_kind, ov_rec;

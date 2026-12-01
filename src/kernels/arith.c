@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.2 add, sub and §2.7 overflow and saturating forms (kmgy.10): o ^= f(a, b).
+/* BACKEND_ABI §2.2 add, sub and §2.7 overflow and saturating forms: o ^= f(a, b).
  * Each records an adder on a tape (kernels.h), XORs into o, and undoes the tape, so o may
  * hold anything on entry and the operands are only ever controls (they may alias). One
  * kernel per (op, adder); the registry lists them in CQ_ADDER_* order. */

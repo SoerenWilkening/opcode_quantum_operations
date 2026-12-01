@@ -1,4 +1,4 @@
-/* Memory bus §1.10 with a classical address (kmgy.19): every load/store/swap form at every
+/* Memory bus §1.10 with a classical address: every load/store/swap form at every
  * width, against a host byte array and a plain C model of memory + overlay; the no-fault cases;
  * the link check. A quantum address rail: tests/test_qram.c. Always asserts. */
 #undef NDEBUG
@@ -85,7 +85,7 @@ static uint32_t prep(hx_val v, uint32_t w, int quantum) {
     return (uint32_t)h;
 }
 /* A rail's value read from the replay backend, not measured: cq_measure_bit hands a measured-1
- * qubit back to the pool unreset (kmgy.31), and this test keeps qubits alive across calls
+ * qubit back to the pool unreset, and this test keeps qubits alive across calls
  * without cq_replay_reset. cqrt_free then resets properly. */
 static hx_val peek(uint32_t h) {
     hx_val v = zero;
@@ -352,7 +352,7 @@ int main(void) {
     controls(ro);
     for (unsigned i = 0; i < NT; i++) harness_loads(&T[i]);
     printf("load: the 4 _hl forms x %u widths through the harness, both modes: ok\n", (unsigned)NT);
-    cq_replay_reset();   /* the harness measured: free pool qubits may hold 1 (kmgy.31); no cell holds a qubit yet */
+    cq_replay_reset();   /* the harness measured: free pool qubits may hold 1; no cell holds a qubit yet */
 
     quantum_round_trip();
     no_fault(ro);

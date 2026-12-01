@@ -27,7 +27,7 @@ typedef struct {
     const cq_kernel *cand;
     int              ncand;
     uint32_t         width_step; /* 0: every width; else only widths that are a multiple of it */
-    uint32_t         samples;    /* depth-table samples per cell, 0: the harness default (1000). A slow
+    uint32_t         samples;    /* depth-table samples per cell, 0: 100, which is also the most (tools/depth.c). A slow
                                   * op lowers it: with every operand a qubit the cost does not depend on the values */
 } cq_kernel_op;
 /* width_step of a cast: it is keyed by the RESULT width w, the operand width FROM varies (the
@@ -44,7 +44,7 @@ static inline int cq_kernel_has_width(const cq_kernel_op *op, uint32_t w) {
     return !op->width_step || w % op->width_step == 0;
 }
 
-/* The adder-based ops of kmgy.10 (ABI §2.2, §2.7): X(name, binary op commutes, result width). */
+/* The adder-based ops (ABI §2.2, §2.7): X(name, binary op commutes, result width). */
 #define CQ_ARITH_OPS(X) \
     X(add, 1, 0) \
     X(sub, 0, 0) \
@@ -57,10 +57,10 @@ static inline int cq_kernel_has_width(const cq_kernel_op *op, uint32_t w) {
     X(usub_sat, 0, 0) \
     X(ssub_sat, 0, 0)
 #define CQ_KOP_ARITH_(name, comm, ow) CQ_KOP_ARITH_##name,
-/* Divide and remainder (kmgy.12, ABI §2.2), all non-commutative: X(name). */
+/* Divide and remainder (ABI §2.2), all non-commutative: X(name). */
 #define CQ_DIV_OPS(X) X(udiv) X(urem) X(sdiv) X(srem)
 #define CQ_KOP_DIV_(name) CQ_KOP_DIV_##name,
-/* Compare, select, min/max, abs (kmgy.14, ABI §2.4, §2.5, §2.7). icmp: X(pred, base flag CQ_CMP_*,
+/* Compare, select, min/max, abs (ABI §2.4, §2.5, §2.7). icmp: X(pred, base flag CQ_CMP_*,
  * operands swapped, result negated); eq/ne take the CQ_CMP_EQ kernels, the rest CQ_CMP_ULT/SLT.
  * min/max: X(name, base flag, 1: the result is b when [a < b]). */
 #define CQ_ICMP_EQ_PREDS(X) X(eq, CQ_CMP_EQ, 0, 0) X(ne, CQ_CMP_EQ, 0, 1)
@@ -77,11 +77,11 @@ enum {
     CQ_KOP_PARITY,   /* demo of the depth tooling, not an ABI template */
     CQ_KOP_BSWAP,
     CQ_KOP_BITREVERSE,
-    CQ_KOP_ZEXT,     /* casts: key = result width, see cq_kernel_op.cast */
+    CQ_KOP_ZEXT,     /* casts: key = result width, see cq_kernel_op.width_step */
     CQ_KOP_SEXT,
     CQ_KOP_TRUNC,
     CQ_ARITH_OPS(CQ_KOP_ARITH_)   /* CQ_KOP_ARITH_add, ...; CQ_KOP_ADD below */
-    CQ_KOP_AND,      /* bitwise and shifts (kmgy.13); the amount is the last operand */
+    CQ_KOP_AND,      /* bitwise and shifts; the amount is the last operand */
     CQ_KOP_OR,
     CQ_KOP_XOR,
     CQ_KOP_SHL,
@@ -89,18 +89,18 @@ enum {
     CQ_KOP_ASHR,
     CQ_KOP_FSHL,
     CQ_KOP_FSHR,
-    CQ_DIV_OPS(CQ_KOP_DIV_)       /* CQ_KOP_DIV_udiv, ... (kmgy.12) */
-    CQ_ICMP_PREDS(CQ_KOP_ICMP_)   /* CQ_KOP_ICMP_eq, ... (kmgy.14) */
+    CQ_DIV_OPS(CQ_KOP_DIV_)       /* CQ_KOP_DIV_udiv, ... */
+    CQ_ICMP_PREDS(CQ_KOP_ICMP_)   /* CQ_KOP_ICMP_eq, ... */
     CQ_KOP_SELECT,                /* (c, a1, a2): c is i1, the arms W */
     CQ_MINMAX_OPS(CQ_KOP_MINMAX_) /* CQ_KOP_smax, ... */
     CQ_KOP_ABS,
-    CQ_KOP_CTPOP,    /* bit counting (kmgy.16) */
+    CQ_KOP_CTPOP,    /* bit counting */
     CQ_KOP_CTLZ,
     CQ_KOP_CTTZ,
-    CQ_KOP_MUL,      /* multiply (kmgy.11) */
+    CQ_KOP_MUL,      /* multiply */
     CQ_KOP_UMUL_OVERFLOW,
     CQ_KOP_SMUL_OVERFLOW,
-    CQ_KOP_ANGLE_K,  /* the angle-ladder reduction (kmgy.18), i64 only */
+    CQ_KOP_ANGLE_K,  /* the angle-ladder reduction, i64 only */
     CQ_KOP_COUNT
 };
 extern const cq_kernel_op cq_kernel_ops[CQ_KOP_COUNT];
@@ -147,7 +147,7 @@ CQ_K_SHIFT_DECL_(barrel_fold)
     void cq_k_##name##_ripple_and(int32_t o, const int32_t *args, uint32_t w);
 CQ_DIV_OPS(CQ_K_DIV_DECL_)    /* div.c */
 
-/* ---- The adder (kmgy.10), for every integer circuit built on addition (mul, div, compare,
+/* ---- The adder, for every integer circuit built on addition (mul, div, compare,
  * bit counting, the angle ladder).
  *
  * A tape is a Bennett region: gates recorded through cq_tape_x/cx/ccx are emitted at once
@@ -188,7 +188,7 @@ enum { CQ_ADD_SUM = 1, CQ_ADD_COUT = 2 };
 cq_sum cq_adder(int kind, cq_tape *t, const cq_bit *a, const cq_bit *b, int nb, const cq_bit *cin, uint32_t n, int want);
 int    cq_adder_kind(uint32_t n);                  /* the adder add ships at width n (generated table) */
 
-/* ---- Bit counting (kmgy.16, src/kernels/count.c), for the ctpop/ctlz/cttz templates and any circuit
+/* ---- Bit counting (src/kernels/count.c), for the ctpop/ctlz/cttz templates and any circuit
  * that needs a count (a normalisation step: leading zeros).
  * x: n >= 1 bit pointers, classical or quantum, read only; x[n-1] is the top bit. Any view is free:
  * reversed (trailing zeros = cq_clz of the reversed pointers), strided, constants mixed in.
@@ -212,8 +212,8 @@ void cq_k_ctlz_tree   (int32_t o, const int32_t *args, uint32_t w);
 void cq_k_cttz_thermo (int32_t o, const int32_t *args, uint32_t w);
 void cq_k_cttz_tree   (int32_t o, const int32_t *args, uint32_t w);
 
-/* ---- Compare and select (kmgy.14, src/kernels/cmp.c), for the icmp/select/min/max/abs templates and
- * any circuit that needs a flag or a merge (the tape INPUT rows, the quantum-address bus, the divider).
+/* ---- Compare and select (src/kernels/cmp.c), for the icmp/select/min/max/abs templates and
+ * any circuit that needs a flag or a merge (the tape INPUT rows, the quantum-address bus).
  * a, b, a1, a2: n >= 1 bits each, read only, classical or quantum (a literal folds), may alias.
  * f, o: the target. rec = 0: its gates are emitted plainly (o of a kernel, kept after cq_tape_undo);
  * rec = 1: they are recorded on t too (f from cq_tape_bits, cleared again by cq_tape_undo).
@@ -264,9 +264,9 @@ void cq_k_abs_lookahead_fanout(int32_t o, const int32_t *args, uint32_t w);
 void cq_k_abs_ripple_and(int32_t o, const int32_t *args, uint32_t w);
 void cq_k_abs_ripple_and_fanout(int32_t o, const int32_t *args, uint32_t w);
 
-/* ---- The multiplier (kmgy.11, src/kernels/mul.c), for mul, {u,s}mul_overflow and the angle ladder
- * (K from the significand times a window of 2^N/P: x = the 53 significand bits, y = the constant's
- * bits as classical cq_bit_const values, lo/n = the bits kept).
+/* ---- The multiplier (src/kernels/mul.c), for mul, {u,s}mul_overflow and the angle ladder
+ * (K from the significand times a window of 2^N/P: x = the 53 significand bits, y = the window's
+ * bits, lo/n = the bits kept).
  * Records onto t bits lo .. lo+n-1 of the product x * y and sets out[0 .. n-1] to them (read only:
  * some may be operand bits or constants; valid until cq_tape_undo). x: nx bits, y: ny bits, read
  * only, classical or quantum, may alias. sgn = 0: unsigned; sgn = 1: both two's complement, and
@@ -276,7 +276,7 @@ void cq_k_abs_ripple_and_fanout(int32_t o, const int32_t *args, uint32_t w);
  * kind CQ_MUL_SHIFT_ADD (a cq_adder per row of y, depth ~ ny log) or CQ_MUL_TREE (fan-out, one CCX
  * layer, Dadda tree, one cq_adder: depth ~ log(nx) + 3 log1.5(min(nx, ny)) + log(lo+n), up to
  * ~5 nx ny scratch bits with two quantum operands: 2 10^5 at 200 x 200); registry order.
- * cq_mul_kind: what mul ships at width w (the tree everywhere but i1). */
+ * cq_mul_kind: what mul ships at width w. */
 enum { CQ_MUL_SHIFT_ADD, CQ_MUL_TREE };
 void cq_mul(int kind, cq_tape *t, const cq_bit *x, uint32_t nx, const cq_bit *y, uint32_t ny, int sgn,
             uint32_t lo, uint32_t n, const cq_bit **out);
@@ -288,7 +288,7 @@ CQ_K_MUL_DECL_(mul)
 CQ_K_MUL_DECL_(umul_overflow)
 CQ_K_MUL_DECL_(smul_overflow)
 
-/* ---- The angle-ladder reduction (kmgy.18, src/kernels/ladder.c; docs/ANGLE_LADDER.md §5).
+/* ---- The angle-ladder reduction (src/kernels/ladder.c; docs/ANGLE_LADDER.md §5).
  * Records onto t K = k(a) for the 64 bits a (an f64 pattern, any mix of classical and quantum bits)
  * and P = 2^s pi (s = 2: Ry, 1: the phase), bit for bit cq_angle_k (src/angle_k.c), 0 for Inf/NaN;
  * sets k[0 .. CQ_LADDER_N-1] (read only, valid until cq_tape_undo). a is read only. Classical bits fold.

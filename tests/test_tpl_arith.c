@@ -1,4 +1,4 @@
-/* ABI §2.2 add, sub and §2.7 {u,s}{add,sub}_overflow, {u,s}{add,sub}_sat (kmgy.10): every public
+/* ABI §2.2 add, sub and §2.7 {u,s}{add,sub}_overflow, {u,s}{add,sub}_sat: every public
  * symbol, every shape, every width, through the sampled harness in both modes, ancillae checked
  * back to |0>; aliasing, literal cost and the link check. Always asserts. */
 #undef NDEBUG
@@ -98,7 +98,7 @@ static void clean(void) {
 #define LHW_(name, n, bits, ow, owb, OPN) SHAPE_(name##_##n##_lh, ow, owb, bits, OPN, \
     T_(name, n##_lh)(LITW_(S0), A1), T_(name, n##_lh_unc)(dst, LITW_(S0), A1), LIT_SAMPLES)
 
-/* X(name, OP, flag result, commutative, ...): the ops of this issue (ABI §2.1: _lh only when
+/* X(name, OP, flag result, commutative, ...): the ops of this file (ABI §2.1: _lh only when
  * not commutative). */
 #define OPS_(X, n, bits, A, B) \
     X(add, ADD, 0, 1, n, bits, A, B) X(sub, SUB, 0, 0, n, bits, A, B) \

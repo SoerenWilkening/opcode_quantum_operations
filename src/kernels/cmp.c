@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.4 icmp, §2.5 select, §2.7 smax smin umax umin abs (kmgy.14): the compare flag and
+/* BACKEND_ABI §2.4 icmp, §2.5 select, §2.7 smax smin umax umin abs: the compare flag and
  * the select on bits (kernels.h, "Compare and select") and the registry kernels built on them. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -105,7 +105,7 @@ void cq_cmp(int kind, cq_tape *t, int pred, const cq_bit *a, const cq_bit *b, ui
  * on d = a1 ^ a2 in scratch (DIFF); c drives every bit itself or through a fan-out (_FANOUT). o must
  * not overlap the arms; the arms may overlap (slices of one rail: a barrel stage), as they are only read.
  * Each gate kind is one pass over the bits, so an arm bit read by two positions is read once per pass:
- * emitted bit by bit, x[i] and x[i+s] chain consecutive positions (kmgy.37). */
+ * emitted bit by bit, x[i] and x[i+s] chain consecutive positions. */
 void cq_select(int kind, cq_tape *t, const cq_bit *c, const cq_bit *a1, const cq_bit *a2, cq_bit *o, uint32_t n, int rec) {
     int fan = kind == CQ_SEL_CCX2_FANOUT || kind == CQ_SEL_DIFF_FANOUT, diff = kind >= CQ_SEL_DIFF;
     const cq_bit *F = fan && n > 1 ? cq_tape_fanout(t, c, n - 1) : NULL;

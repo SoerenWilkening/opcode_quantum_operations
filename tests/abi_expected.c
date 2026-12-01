@@ -1,4 +1,4 @@
-/* The in-scope ABI symbol list (kmgy.23), written from the ABI text, NOT from include/cqrt.h or
+/* The in-scope ABI symbol list, written from the ABI text, NOT from include/cqrt.h or
  * include/cq_template.h, so that a family missing from both is still expected. Prints one line per
  * symbol: "<archive> <family> <name>", archive "runtime" (cqrt_*) or "templates" (cq_template_*).
  * Widths come from the width lists only (CQ_WIDTHS, CQ_FP_WIDTHS); the cast pairs and the bswap
@@ -27,8 +27,8 @@ static const struct { const char *fam, *op, *suf[9]; } CORE_W[] = {
                                "_controlled_unc", "_hl_controlled_unc" } },
     { "bus",   "qram_store", { "", "_hl", "_controlled", "_hl_controlled" } },   /* ABI:398, ABI:1121 */
     { "bus",   "qram_swap",  { "", "_hl", "_controlled", "_hl_controlled" } },   /* ABI:399, ABI:1121 */
-    { "bus",   "cell",       { "" } },
-    { "keep",  "keep",       { "" } },                                           /* tape regions: cqrt_keep_<W> */                                           /* §1.10 "Cell handle" (CQ_lang e794ce46d) */
+    { "bus",   "cell",       { "" } },                                           /* §1.10 "Cell handle" (CQ_lang e794ce46d) */
+    { "keep",  "keep",       { "" } },                                           /* tape regions: cqrt_keep_<W> */
     { "tape",  "tape_effect", { "_controlled" } },                    /* §1.11 ABI:597, ABI:1123 */
     { "tape",  "tape_write",  { "", "_controlled", "_lit" } },        /* ABI:598-599, ABI:1124 */
 };
@@ -37,8 +37,8 @@ static const struct { const char *fam, *name; } CORE[] = {
     { "core", "free" },                                               /* §1.2 ABI:223 */
     { "core", "not_i1" }, { "core", "and_i1" }, { "core", "or_i1" }, { "core", "xor_i1" },  /* §1.8 ABI:338-341 */
     { "core", "push" }, { "core", "pop" },                            /* §1.12 ABI:622 */
-    { "invert", "invert_begin" }, { "invert", "invert_end" },
-    { "keep", "keep_begin" }, { "keep", "keep_end" },                 /* tape regions */         /* §1.13 ABI:639 */
+    { "invert", "invert_begin" }, { "invert", "invert_end" },         /* §1.13 ABI:639 */
+    { "keep", "keep_begin" }, { "keep", "keep_end" },                 /* tape regions */
     { "rot", "rz_i1" },                                               /* §1.6 ABI:308 */
     { "ladder", "rz_qangle" }, { "ladder", "rz_qangle_controlled" },  /* §1.7 ABI:323 */
     { "bus", "qram_alloc_i8" },                                       /* §1.10 ABI:394 */

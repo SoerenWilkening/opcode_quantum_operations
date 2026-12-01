@@ -1,4 +1,4 @@
-/* Core §1 entry points (kmgy.6) through the sampled harness at every width, in
+/* Core §1 entry points through the sampled harness at every width, in
  * both modes, plus direct tests and the link check. Always asserts. */
 #undef NDEBUG
 #include <assert.h>

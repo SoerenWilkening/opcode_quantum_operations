@@ -214,7 +214,6 @@ static void bus_op(int op, int inv, int ctl, uint32_t c, uint32_t m, const uint3
             a |= (uint64_t)ab[i].kind << i;
         }
     }
-    /* The load rule (cq_rt.h): h = c ? the cells : 0, the cells' notes if QUANTUM. The cell rule: access. */
     /* The load rule (cq_rt.h): into a |0> h the address note of the 8 cells, and at any width cu, what the
      * cells read can hold; a swap leaves h with what it had or theirs. The cell rule: access. */
     int32_t th = sl ? (int32_t)sl : (int32_t)h;   /* the rail the cells' content goes to */

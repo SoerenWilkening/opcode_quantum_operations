@@ -37,7 +37,7 @@ one flag is set when c = 1, and none when c = 0. The flag is the control that AB
 (2) gives to the `_hl_controlled` access. The control c costs nothing extra: it is ANDed in by
 injecting it as the token.
 
-### 2.1 Bucket brigade (BB)
+### 2.1 Bucket brigade (BB), not shipped
 
 The tree has q levels. Each bit k (and the token, written k = q) is injected at a fresh root
 and routed down levels 0..k-1. Router (l, j) is the qubit that bit l reached at node j of level
@@ -97,7 +97,7 @@ O(log² N) for one-at-a-time injection, and even/odd-level parallelism gives O(l
 schedule is not Hann's even/odd one; it is what the ASAP counter gives for the bit-major gate
 list above [ours].
 
-### 2.2 Fan-out decoder (FO), the measured alternative
+### 2.2 Fan-out decoder (FO), the one that ships
 
 The FO decoder copies each address bit to every node of its level, then splits flags level by
 level with the same CCX+CX move.
@@ -269,8 +269,7 @@ Total: 2P + 2q + 5.
 
 Total: 2P + 2q + 4.
 
-So every access is **O(q + log w)**, which is O(q) for a fixed access width. No step of the
-QRAM.md outline was left super-linear, but two of its rows had to be replaced (§7).
+So every access is **O(q + log w)**, which is O(q) for a fixed access width.
 
 ### 4.4 Overlapping leaves
 
@@ -319,7 +318,7 @@ Ancilla per access, BB (subtract q for FO):
 - swap and store: (3w + 1)N − w − 1;
 - all-HOST load: wN + N − 1.
 
-The ancilla cost is therefore O(w·2^q), not O(2^q) as QRAM.md line 21 says. These are
+The ancilla cost is therefore O(w·2^q), not O(2^q). These are
 distinct qubits, not a peak. The swap already reuses U between its BCASTs at no depth cost.
 Sharing t with U is possible but would add dependencies, and it is not done.
 
@@ -346,6 +345,8 @@ Sharing t with U is possible but would add dependencies, and it is not done.
 
 ## 7. Corrections to docs/QRAM.md
 
+All six are made in docs/QRAM.md; the quoted text is its first outline's. Kept for the reasons.
+
 1. **Swap row.** "Route h_i down the tree to its leaf slot, CSWAP(f_a; slot_a, cell_a), route
    back" does not stay shallow for a w-bit h. Every router would control w CSWAPs, which is
    O(q·w), or O(q + w) with bits pipelined through single-bit modes. It also needs w·N leaf
@@ -360,8 +361,8 @@ Sharing t with U is possible but would add dependencies, and it is not done.
    shallower: 2q + 1 against 3q, so 2(q − 1) less per access. It also has N − 1 fewer gates
    and q fewer ancillae per decoder pass. BB's advantage is resilience to physical router
    noise [paper: Hann §V; two-level routers are resilient but less so than three-level],
-   which a logical circuit does not use. Under the depth-first rule FO is the decoder to
-   ship. That is a decision for the user (§10).
+   which a logical circuit does not use. Under the depth-first rule FO is the decoder that
+   ships.
 5. **Hann "the CSWAP circuit form we follow".** No CSWAP survives. The routing move is CCX+CX
    (§2.1).
 6. **"Ancilla cost is O(2^q)".** It is O(w·2^q) (§5).
@@ -443,10 +444,8 @@ Measured at w = 8 (S = 1), all cells QUANTUM, uncontrolled (controlled is identi
 
 ## 10. Open
 
-- **Choice of decoder.** BB as QRAM.md chose it, or FO as the depth-first rule picks (§7.4).
-  Filed as kmgy.27.
-- **QRAM.md.** Its swap and store rows and the ancilla bound should be brought in line with §7
-  by whoever owns that file. This note supersedes them for the construction.
+Nothing. The decoder is FO, as the depth-first rule picks (§7.4), and src/qram.c builds §2.2, §2.3
+and §3. docs/QRAM.md has the corrections of §7.
 
 ## 11. The object bound [ours]
 

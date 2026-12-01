@@ -1,4 +1,4 @@
-/* cq_invert, ABI §1.13 (kmgy.8): through the public entry points. Every family is checked with
+/* cq_invert, ABI §1.13: through the public entry points. Every family is checked with
  * the identity `X; invert{X}` = identity and `invert{X}; X` = identity (every recorded call is
  * self-inverse except a rotation), sampled in both modes, so an all-classical region emits no
  * gate and takes no qubit; then order, angles, the calls that take effect at the call, nesting.

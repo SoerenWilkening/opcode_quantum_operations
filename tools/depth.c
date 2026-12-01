@@ -32,7 +32,7 @@ static hx_val sext_ref(const hx_val *a, uint32_t w) {
     if (bit(a, depth_from - 1)) for (uint32_t i = depth_from; i < w; i++) r.l[i / 64] |= 1ull << (i % 64);
     return r;
 }
-/* kmgy.10: x = a + b (sub: a + ~b + 1) on w + 1 bits; bit w is the carry, signed overflow is
+/* x = a + b (sub: a + ~b + 1) on w + 1 bits; bit w is the carry, signed overflow is
  * sign(a) == sign(b') != sign(x). */
 static hx_val arith_ref(const hx_val *a, uint32_t w, int sub, int what) {
     hx_val x, b = sub ? hx_xor(a[1], hx_ones(w)) : a[1];
@@ -57,7 +57,7 @@ ARITH_REF_(add, 0, 0) ARITH_REF_(sub, 1, 0)
 ARITH_REF_(uadd_overflow, 0, 1) ARITH_REF_(usub_overflow, 1, 1) ARITH_REF_(sadd_overflow, 0, 2) ARITH_REF_(ssub_overflow, 1, 2)
 ARITH_REF_(uadd_sat, 0, 3) ARITH_REF_(usub_sat, 1, 3) ARITH_REF_(sadd_sat, 0, 4) ARITH_REF_(ssub_sat, 1, 4)
 
-/* kmgy.13: bitwise; shifts by r = k mod W (CR §2) as funnels of the 2W-bit hi:lo. */
+/* Bitwise; shifts by r = k mod W (CR §2) as funnels of the 2W-bit hi:lo. */
 static hx_val and_ref(const hx_val *a, uint32_t w) { (void)w; return hx_and(a[0], a[1]); }
 static hx_val xor_ref(const hx_val *a, uint32_t w) { (void)w; return hx_xor(a[0], a[1]); }
 static hx_val or_ref(const hx_val *a, uint32_t w) { (void)w; return hx_xor(hx_xor(a[0], a[1]), hx_and(a[0], a[1])); }
@@ -78,7 +78,7 @@ static hx_val ashr_ref(const hx_val *a, uint32_t w) { return funnel_ref(bit(&a[0
 static hx_val fshl_ref(const hx_val *a, uint32_t w) { return funnel_ref(a[0], a[1], &a[2], w, 1); }
 static hx_val fshr_ref(const hx_val *a, uint32_t w) { return funnel_ref(a[0], a[1], &a[2], w, 0); }
 
-/* kmgy.12: CR §2's rows. Bit-serial long division of magnitudes; -x = ~x + 1. */
+/* Divide and remainder: CR §2's rows. Bit-serial long division of magnitudes; -x = ~x + 1. */
 static hx_val neg_(hx_val x, uint32_t w) {
     x = hx_xor(x, hx_ones(w));
     for (uint32_t k = 0; k < CQ_LIMBS && !++x.l[k]; k++) {}
@@ -104,12 +104,12 @@ static hx_val urem_ref(const hx_val *a, uint32_t w) { return divrem_ref(a, w, 0,
 static hx_val sdiv_ref(const hx_val *a, uint32_t w) { return divrem_ref(a, w, 1, 0); }
 static hx_val srem_ref(const hx_val *a, uint32_t w) { return divrem_ref(a, w, 1, 1); }
 
-/* kmgy.16: bit counts; ctlz(0) = cttz(0) = W (CR §2). */
+/* Bit counts; ctlz(0) = cttz(0) = W (CR §2). */
 static hx_val ctpop_ref(const hx_val *a, uint32_t w) { uint64_t c = 0; for (uint32_t i = 0; i < w; i++) c += (uint64_t)bit(a, i); return (hx_val){ { c } }; }
 static hx_val ctlz_ref(const hx_val *a, uint32_t w) { uint64_t c = 0; while (c < w && !bit(a, w - 1 - (uint32_t)c)) c++; return (hx_val){ { c } }; }
 static hx_val cttz_ref(const hx_val *a, uint32_t w) { uint64_t c = 0; while (c < w && !bit(a, (uint32_t)c)) c++; return (hx_val){ { c } }; }
 
-/* kmgy.11: the exact 2W-bit product of the magnitudes (schoolbook on limbs); signed overflow by
+/* Multiply: the exact 2W-bit product of the magnitudes (schoolbook on limbs); signed overflow by
  * the magnitude against 2^(W-1). */
 static void mag_mul(const hx_val *a, uint32_t w, int sgn, uint64_t p[8], int *neg) {
     hx_val x[2];
@@ -150,7 +150,7 @@ static hx_val smul_overflow_ref(const hx_val *a, uint32_t w) {
     return (hx_val){ { (uint64_t)(neg ? gt : ge) } };
 }
 
-/* kmgy.14: compares on limbs from the top; signed by biasing the sign bit. */
+/* Compares on limbs from the top; signed by biasing the sign bit. */
 static int lt_ref(const hx_val *a, uint32_t w, int sgn) {
     hx_val x = a[0], y = a[1];
     if (sgn) { x.l[(w - 1) / 64] ^= 1ull << ((w - 1) % 64); y.l[(w - 1) / 64] ^= 1ull << ((w - 1) % 64); }
@@ -172,7 +172,7 @@ static hx_val abs_ref(const hx_val *a, uint32_t w) {
     return r;
 }
 
-/* kmgy.18: the host k(a), itself checked against tests/ref/k_vectors.txt (tests/test_rot.c). */
+/* The angle ladder: the host k(a), itself checked against tests/ref/k_vectors.txt (tests/test_rot.c). */
 static hx_val angle_k_ref(const hx_val *a, uint32_t w) { (void)w; return hx_of_u128(cq_angle_k(a[0].l[0], 2)); }
 
 static const hx_ref_fn ref_of[CQ_KOP_COUNT] = {
@@ -222,7 +222,7 @@ int depth_measure(const cq_kernel_op *op, hx_ref_fn ref, depth_cell cell[][CQ_NW
             depth_cell *d = &cell[c][wi];
             if (op->width_step >= CQ_STEP_FROM_ABOVE) {   /* every operand width FROM on the other side of w: worst case of each cost */
                 d->ok = 1;
-                hx_max_samples = 100;   /* 105 operand widths per cell */
+                hx_max_samples = 100;   /* per operand width; a cell has up to CQ_NWIDTHS - 1 of them */
                 d->st = (hx_stats){ 0 };
                 for (int fi = 0; fi < CQ_NWIDTHS; fi++) {
                     if (op->width_step == CQ_STEP_FROM_BELOW ? fi >= wi : fi <= wi) continue;
@@ -240,7 +240,7 @@ int depth_measure(const cq_kernel_op *op, hx_ref_fn ref, depth_cell cell[][CQ_NW
             } else {
                 /* Cost does not depend on the values (all operands are qubits); the samples only verify the candidate: 100 cover every edge pair first. */
                 hx_max_samples = op->samples && op->samples < 100 ? op->samples : 100;
-                const uint32_t cond[HX_MAX_ARGS] = { 1 };   /* select's condition is i1 (kmgy.14) */
+                const uint32_t cond[HX_MAX_ARGS] = { 1 };   /* select's condition is i1 */
                 d->ok = hx_run_w(&h, cq_kernel_widths[wi], op == &cq_kernel_ops[CQ_KOP_SELECT] ? cond : NULL,
                                  HX_NOABORT, &d->st) == HX_OK;
                 hx_max_samples = 0;

@@ -185,7 +185,7 @@ static const cq_bit **reduce(const cq_bit *k, uint32_t w, uint32_t n) {
     return s;
 }
 
-/* ---- r = k mod w, the fold candidate (kmgy.32). w = v 2^t with v odd: r and k share their low t
+/* ---- r = k mod w, the fold candidate. w = v 2^t with v odd: r and k share their low t
  * bits and r >> t = (k >> t) mod v. A bit of weight 2^b moves to a smaller weight congruent to it
  * mod v: itself below 2^L (L = ceil(log2 v)), 2^(b mod P) from b = P on (P the order of 2 mod v,
  * 2^P = 1 mod v: one bit per bit of k), else the 1-bits of 2^b mod v. A Dadda tree brings the
