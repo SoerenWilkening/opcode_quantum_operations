@@ -1,5 +1,6 @@
-/* The seven operations the library emits. The library archives define none of
- * them; a gate backend (libcq_gates_replay.a, or any other) does. */
+/* The operations the library emits: NORTH_STAR's seven and the temporary AND with its measured
+ * uncompute. The library archives define none of them; a gate backend (libcq_gates_replay.a, or
+ * any other) does. */
 #ifndef CQ_GATES_H
 #define CQ_GATES_H
 #include <stdint.h>
@@ -7,6 +8,13 @@
 void __quantum__qis__x__body   (uint32_t q);
 void __quantum__qis__cnot__body(uint32_t control, uint32_t target);
 void __quantum__qis__ccx__body (uint32_t c1, uint32_t c2, uint32_t target);
+/* Temporary AND (Gidney, arXiv:1709.06648), as libqec_qir.a exports it. body: target := a AND b, the
+ * target must be |0> and not in use. adj: the uncompute of a target holding a AND b (a measurement and
+ * a classically controlled CZ inside the gate backend; no T state); the target is |0> and free after.
+ * The library emits them for a Toffoli that writes a fresh work bit which its tape later undoes
+ * (src/kernels/adder.c); a backend with no cheaper form defines both as ccx. */
+void __quantum__qis__and__body (uint32_t a, uint32_t b, uint32_t target);
+void __quantum__qis__and__adj  (uint32_t a, uint32_t b, uint32_t target);
 void __quantum__qis__ry__body  (double theta, uint32_t q);
 void __quantum__qis__ry__ctl   (double theta, uint32_t control, uint32_t target);
 void __quantum__qis__rz__body  (double theta, uint32_t q);

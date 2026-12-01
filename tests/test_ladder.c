@@ -53,7 +53,7 @@ static uint64_t reduce(int kind, uint64_t a, uint64_t mask, int s, hx_stats *st)
     for (uint32_t i = 0; i < N; i++) cq_cx(k[i], &ob[i]);
     cq_tape_undo(&t);
     assert(cq_replay_gates_of(CQ_G_RY) + cq_replay_gates_of(CQ_G_RY_CTL) + cq_replay_gates_of(CQ_G_RZ) == 0);
-    if (st) *st = (hx_stats){ cq_replay_gates() - g0, cq_replay_depth(), cq_replay_qubits(), 1 };
+    if (st) *st = (hx_stats){ .gates = cq_replay_gates() - g0, .depth = cq_replay_depth(), .qubits = cq_replay_qubits(), .samples = 1 };
     uint64_t K = hx_from_rail(o).l[0];
     assert(hx_from_rail(A).l[0] == a);
     cq_rail_free(A); cq_rail_free(o);

@@ -23,6 +23,8 @@ static uint8_t *q(uint32_t i) {
 void __quantum__qis__x__body(uint32_t t) { gates++; *q(t) ^= 1; }
 void __quantum__qis__cnot__body(uint32_t c, uint32_t t) { gates++; *q(t) ^= *q(c); }
 void __quantum__qis__ccx__body(uint32_t a, uint32_t b, uint32_t t) { gates++; *q(t) ^= *q(a) & *q(b); }
+void __quantum__qis__and__body(uint32_t a, uint32_t b, uint32_t t) { gates++; if (*q(t)) abort(); *q(t) = *q(a) & *q(b); }
+void __quantum__qis__and__adj(uint32_t a, uint32_t b, uint32_t t) { gates++; if (*q(t) != (*q(a) & *q(b))) abort(); *q(t) = 0; }
 void __quantum__qis__ry__body(double th, uint32_t t) { (void)th; (void)q(t); gates++; }
 void __quantum__qis__ry__ctl(double th, uint32_t c, uint32_t t) { (void)th; (void)q(c); (void)q(t); gates++; }
 void __quantum__qis__rz__body(double th, uint32_t t) { (void)th; (void)q(t); gates++; }

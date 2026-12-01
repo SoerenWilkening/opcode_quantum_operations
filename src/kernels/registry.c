@@ -35,11 +35,16 @@ static const cq_kernel sext[] = {
 /* kmgy.10: every adder-based op lists the adders in CQ_ADDER_* order (cq_adder_kind relies on it). */
 #define ADDER_SRC "; the adder records onto a tape: P = a ^ b and generates out of place, then the carries, " \
     "sum into P, XOR into o, tape undone in reverse (Bennett), so o may hold anything and operands are only controls"
+#define RIPPLE_AND_SRC "Ripple carry with one temporary AND per carry (and__body, uncomputed by and__adj: cq_gates.h), " \
+    "after Gidney, Halving the cost of quantum addition, arXiv:1709.06648 (the temporary AND and its measured uncompute; " \
+    "no figure checked). Ours: the operands are read only, so the carry is c_(i+1) = a_i ^ (p_i & (a_i ^ c_i)) with " \
+    "a_i ^ c_i in a work bit and p_i = a_i ^ b_i the bit the sum needs anyway; W - 1 ANDs for a sum, W with the carry out"
 #define ARITH_CANDS_(name, comm, ow) static const cq_kernel arith_##name[] = { \
     { "ripple", cq_k_##name##_ripple, NULL, "Ripple carry, carry chain Z[i+1] ^= p_i Z[i] on ancillae: ours" ADDER_SRC }, \
     { "lookahead", cq_k_##name##_lookahead, NULL, "Carry lookahead: the P-, G- and C-rounds of Draper, Kutin, Rains, Svore, " \
       "A logarithmic-depth quantum carry-lookahead adder, arXiv:quant-ph/0406142, §3 (checked in the paper); ours: carry-in " \
-      "folded into Z[1], P^-1 rounds left to the undo" ADDER_SRC }, };
+      "folded into Z[1], P^-1 rounds left to the undo" ADDER_SRC }, \
+    { "ripple_and", cq_k_##name##_ripple_and, NULL, RIPPLE_AND_SRC ADDER_SRC }, };
 CQ_ARITH_OPS(ARITH_CANDS_)
 /* Depth with every operand a qubit does not depend on the values; tests/test_tpl_arith.c checks values. */
 #define ARITH_SAMPLES 50
@@ -96,7 +101,8 @@ SHIFT_CANDS_(fshr)
       "1/16, E = d x0 - 1), E squared k times beside the numerator chain A x0 (1 - E)(1 + E^2)... on the Dadda tree " \
       "multiplier (kmgy.11), k least with p 2^k >= W + 1 (p = 3 or 4 bits of the seed, whichever needs fewer), 6 guard " \
       "bits; q~ is q - 1 or q (every rounding is down), then P = q~ b and one adder level (carry-save r0 - b) picks q~ " \
-      "or q~ + 1; signed forms by the same magnitude wrapper. Error bound in src/kernels/div.c." }, };
+      "or q~ + 1; signed forms by the same magnitude wrapper. Error bound in src/kernels/div.c." }, \
+    { "restoring_ripple_and", cq_k_##name##_ripple_and, NULL, DIV_SRC "Every adder the AND-based ripple adder (add's ripple_and)." }, };
 CQ_DIV_OPS(DIV_CANDS_)
 /* An i200 call is ~10^7 gates; depth does not depend on the values (tests/test_tpl_div.c checks them). */
 #define DIV_OP_(name, what) [CQ_KOP_DIV_##name] = { #name, what, 2, 0, CANDS(div_##name), 0, 2 }
@@ -148,7 +154,8 @@ MUL_CANDS_(smul_overflow, "; the 2W columns, o ^= OR over W-1 <= i < 2W-1 of p_i
       "(arXiv:quant-ph/0406142), carry out only" CMP_TAPE }, \
     { "tree", cq_k_icmp_##p##_tree, NULL, "Comparator tree, ours: per bit lt_i = ~a_i b_i and eq_i = XNOR, nodes combined by " \
       "lt = lt_hi ^ eq_hi lt_lo (in place), eq = eq_hi eq_lo, depth about 2 log2 W, no sum logic (the binary-tree comparator, " \
-      "cf. the prefix formulation of Kogge & Stone, IEEE Trans. Comput. C-22 (1973); not read); signed: the sign bit's leaf swapped" CMP_TAPE },
+      "cf. the prefix formulation of Kogge & Stone, IEEE Trans. Comput. C-22 (1973); not read); signed: the sign bit's leaf swapped" CMP_TAPE }, \
+    { "ripple_and", cq_k_icmp_##p##_ripple_and, NULL, "As ripple with the AND-based ripple adder (add's ripple_and), carry out only: W ANDs" CMP_TAPE },
 #define CMP_CANDS_EQ_(p, base, swap, neg) static const cq_kernel icmp_##p##_[] = { CMP_EQ_CANDS_(p) };
 #define CMP_CANDS_ORD_(p, base, swap, neg) static const cq_kernel icmp_##p##_[] = { CMP_ORD_CANDS_(p) };
 CQ_ICMP_EQ_PREDS(CMP_CANDS_EQ_)
@@ -169,7 +176,9 @@ static const cq_kernel select_[] = {
     { "lookahead", cq_k_##name##_lookahead, NULL, MINMAX_SRC "lookahead" MINMAX_SEL CMP_TAPE }, \
     { "lookahead_fanout", cq_k_##name##_lookahead_fanout, NULL, MINMAX_SRC "lookahead" MINMAX_SEL ", f fanned out" CMP_TAPE }, \
     { "tree", cq_k_##name##_tree, NULL, MINMAX_SRC "tree" MINMAX_SEL CMP_TAPE }, \
-    { "tree_fanout", cq_k_##name##_tree_fanout, NULL, MINMAX_SRC "tree" MINMAX_SEL ", f fanned out" CMP_TAPE }, };
+    { "tree_fanout", cq_k_##name##_tree_fanout, NULL, MINMAX_SRC "tree" MINMAX_SEL ", f fanned out" CMP_TAPE }, \
+    { "ripple_and", cq_k_##name##_ripple_and, NULL, MINMAX_SRC "ripple_and" MINMAX_SEL CMP_TAPE }, \
+    { "ripple_and_fanout", cq_k_##name##_ripple_and_fanout, NULL, MINMAX_SRC "ripple_and" MINMAX_SEL ", f fanned out" CMP_TAPE }, };
 CQ_MINMAX_OPS(MINMAX_CANDS_)
 #define ABS_SRC "Conditional negate (a ^ s) + s, s the sign bit: x = a ^ s in scratch, then the adder (kmgy.10) adds s as its " \
     "carry-in to x + 0; BACKEND_ABI §2.7 Impl. builds select(a >=s 0, a, 0 - a), this needs no compare or select"
@@ -178,6 +187,8 @@ static const cq_kernel abs_[] = {
     { "ripple_fanout", cq_k_abs_ripple_fanout, NULL, ABS_SRC ", ripple adder, s fanned out (CX doubling)" CMP_TAPE },
     { "lookahead", cq_k_abs_lookahead, NULL, ABS_SRC ", lookahead adder, s drives every XOR" CMP_TAPE },
     { "lookahead_fanout", cq_k_abs_lookahead_fanout, NULL, ABS_SRC ", lookahead adder, s fanned out (CX doubling)" CMP_TAPE },
+    { "ripple_and", cq_k_abs_ripple_and, NULL, ABS_SRC ", AND-based ripple adder (add's ripple_and), s drives every XOR" CMP_TAPE },
+    { "ripple_and_fanout", cq_k_abs_ripple_and_fanout, NULL, ABS_SRC ", AND-based ripple adder, s fanned out (CX doubling)" CMP_TAPE },
 };
 /* Depth does not depend on the values; tests/test_tpl_cmp.c checks them. */
 #define CMP_SAMPLES 20
@@ -257,5 +268,5 @@ const cq_kernel *cq_kernel_pick(int op, uint32_t w) {
     int i = 0;
     /* shortcut: a width not in CQ_WIDTHS takes the next listed width's choice; add it to the list if it matters. */
     while (i < CQ_NWIDTHS - 1 && cq_kernel_widths[i] < w) i++;
-    return &cq_kernel_ops[op].cand[cq_kernel_choice[op][i]];
+    return &cq_kernel_ops[op].cand[cq_kernel_choice[cq_rank][op][i]];
 }

@@ -2,17 +2,23 @@
 
 A C library that implements the logical circuit backend of CQ_lang's `spec/BACKEND_ABI.md`.
 A program lowered by CQ_lang calls `cqrt_*` (runtime) and `cq_template_*` (integer operations);
-this library turns each call into a stream of seven gate operations on integer qubit indices:
+this library turns each call into a stream of nine gate operations on integer qubit indices:
 
 ```c
 void __quantum__qis__x__body   (uint32_t q);
 void __quantum__qis__cnot__body(uint32_t control, uint32_t target);
 void __quantum__qis__ccx__body (uint32_t c1, uint32_t c2, uint32_t target);
+void __quantum__qis__and__body (uint32_t a, uint32_t b, uint32_t target);   /* target := a AND b; target is |0> */
+void __quantum__qis__and__adj  (uint32_t a, uint32_t b, uint32_t target);   /* uncompute; target is |0> after */
 void __quantum__qis__ry__body  (double theta, uint32_t q);
 void __quantum__qis__ry__ctl   (double theta, uint32_t control, uint32_t target);
 void __quantum__qis__rz__body  (double theta, uint32_t q);
 int  __quantum__qis__m__body   (uint32_t q);
 ```
+
+The two `and` operations are the temporary AND and its measured uncompute (Gidney,
+arXiv:1709.06648): the library emits them for a Toffoli that writes a fresh work bit which it later
+undoes. A backend with no cheaper form of them defines both as `ccx`.
 
 The library does not define these. Whatever is linked last does: a simulator, a resource
 counter, a hardware compiler. The repository ships three definitions: a classical replay backend
@@ -45,7 +51,8 @@ This produces two static archives in `build/`:
 | `libcq_gates_count.a` | a definition that stores nothing but counters and reports gates, depth and qubits: to the file named by `CQ_COUNT`, else stdout |
 
 The build type defaults to Release with asserts on. Build-time settings (`-D<name>=<value>` at
-configure time): `CQ_LADDER_N` (angle precision, default 53), `CQ_K2` (input bound, default
+configure time): `CQ_RANK` (`depth`, the default, or `qec`: [below](#quantum-error-correction)),
+`CQ_LADDER_N` (angle precision, default 53), `CQ_K2` (input bound, default
 4096), `CQ_MAX_QADDR_BITS` (the default of Q, 22). Q is the cap on quantum address bits and the
 memory size (ABI §1.10): the registered objects hold at most 2^Q cells. It is a run-time setting,
 the environment variable `CQ_MAX_QADDR_BITS` (0..24).
@@ -99,16 +106,20 @@ The report is one `name value` line each:
 gates 88
 x 0
 cnot 40
-ccx 18
+ccx 8
 ry 12
 ry_ctl 0
 rz 0
 m 18
+and 5
+and_adj 5
+t_ops 13
 depth 19
 qubits 29
 ```
 
-`gates` is the total and the seven lines after it are the count per operation. `depth` is the
+`gates` is the total and the nine lines after it are the count per operation. `t_ops` is
+`ccx + and`, the operations that consume T states (`and_adj` consumes none). `depth` is the
 number of layers when every gate is placed as early as its qubits allow. `qubits` is the number
 of distinct qubit indices a gate touched; the backend reuses the index of a freed qubit, so
 this is the width of the circuit, not the number of allocations. To read one number in a
@@ -122,7 +133,7 @@ count. It measures 0 always, so a program that branches on a measurement is coun
 
 The recommended QEC backend is the surface-code executor
 [C_quantum_error_correction](https://github.com/SoerenWilkening/C_quantum_error_correction).
-Its archive `libqec_qir.a` defines the seven operations with this library's signatures, so it
+Its archive `libqec_qir.a` defines the nine operations with this library's signatures, so it
 links in place of the gate backends above with no glue code. It runs every logical gate as
 physical gates on the rotated surface code (lattice surgery, 15-to-1 distillation for T) under
 Pauli noise, decodes, and reports the physical operation counts, the depth and the logical
@@ -150,7 +161,26 @@ same result; a smaller one stops the run with a message. The other settings (`QE
 `QEC_PRECISION`, `QEC_OUT`, `QEC_TRACE`, ...), the result's fields and how to choose d are in
 that repository's README.
 
-Measured here with `examples/superposition_add.c` (88 logical gates, 29 qubits): without noise
+On that backend cost follows the number of T-consuming operations (`ccx`, `and__body`), not the gate
+layers, and two `ccx` never run at the same time. Build this library for it with
+
+```sh
+cmake -S . -B build-qec -DCQ_RANK=qec
+cmake --build build-qec -j
+```
+
+and link the program against `build-qec/libcq_backend.a`. Without the option the library is built
+for least depth and ships the carry-lookahead adder from 8 bit up. With it, add ships `ripple_and`,
+a ripple adder with one temporary AND per carry (W - 1 T-consuming operations at width W; i1 needs
+none), measured in [docs/DEPTH.md](docs/DEPTH.md). Only add is measured under this ranking: the
+other adder-based operations take their `ripple_and` form and multiply, bit counting and the angle
+ladder use it through the shipped adder, all derived from add's result. Every Toffoli is a temporary AND (on its own fresh target, or on a
+work bit followed by one CNOT), and qubit indices are bit-sliced: bit i of every value and the work
+bits used there get neighbouring indices (`CQ_SLICE_LANES` of them per bit position, default 8), so
+operations on different bit positions can overlap. The indices are then no longer dense:
+`QEC_LOGICAL_QUBITS` must exceed the highest index used, not the `qubits` count.
+
+Measured before the temporary AND was introduced, with `examples/superposition_add.c` (88 logical gates, 29 qubits): without noise
 at d = 3, under 1 s, 1095 T states, depth 56273, no failure; at d = 7 with
 `QEC_P="1e-4 1e-4 1e-4" QEC_FACTORIES=4`, 7 s, depth 56547, no failure in the one shot.
 
@@ -162,7 +192,7 @@ rotations and Toffolis dominate the cost.
 
 ### Your own gate backend
 
-Replace `-lcq_gates_replay` with your own gate backend. The order matters with GNU ld:
+Replace `-lcq_gates_replay` with your own gate backend: a definition of the nine operations. The order matters with GNU ld:
 the backend calls the seven operations. On Linux add
 `-ldl -lm`.
 
@@ -180,7 +210,7 @@ the backend calls the seven operations. On Linux add
 - **Depth first.** Each operation has several constructions (for example a ripple-carry and a
   carry-lookahead adder). Their depth is measured per width with every operand quantum, and the
   shallowest one ships. The measurements and the choice are in
-  [docs/DEPTH.md](docs/DEPTH.md).
+  [docs/DEPTH.md](docs/DEPTH.md), with the second ranking `CQ_RANK=qec` selects.
 - **Rotations and memory.** A rotation by a quantum angle reduces the angle to an integer
   with a reversible circuit, applies one controlled rotation per bit, and undoes the reduction
   ([docs/ANGLE_LADDER.md](docs/ANGLE_LADDER.md)). Memory with a quantum address goes through a
