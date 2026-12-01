@@ -17,6 +17,9 @@ Usage:
     k_ref.py [--N 53] [--P 4pi|2pi|both] [--count 100] [--seed 1] [--bits HEX ...]
     k_ref.py --inv-pi J          # floor(2^J / pi) in hex
 
+The checked-in tests/ref/k_vectors.txt is this script's output; the commands that regenerate it
+are in that file's header.
+
 Output lines: <a as 16 hex digits> <P> <N> <k in hex>. Lines starting with '#' are comments.
 Standard library only.
 """

@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.2 udiv, urem, sdiv, srem (kmgy.12): o ^= f(a, b), totalized by CR §2. Everything is
+/* BACKEND_ABI §2.2 udiv, urem, sdiv, srem: o ^= f(a, b), totalized by CR §2. Everything is
  * recorded on one tape (kernels.h), the result XORed into o, the tape undone: the quotient and the
  * remainder are by-products of each other and neither is left behind.
  *
@@ -162,7 +162,7 @@ static const cq_bit *udivrem(int kind, uint32_t k, cq_tape *t, const cq_bit *a, 
     return rem ? x : NULL;
 }
 
-/* ---- Reciprocal division (kmgy.34): Goldschmidt's iteration on the Dadda multiplier (cq_mul).
+/* ---- Reciprocal division: Goldschmidt's iteration on the Dadda multiplier (cq_mul).
  * Normalise: s = clz(b) as the one-hot h_s (a suffix AND of ~b), B = b << s, A = a << s (shl_hot), so
  * d = B / 2^W is in [1/2, 1) and q = floor(A / B). Seed x0 = 2 - u (u = 2d - 1, B's low W-1 bits, so
  * x0 = 3 - 2d up to 2^-(W-1+g): the one's complement ~u with g ones appended) or 15/16 of it (one adder),

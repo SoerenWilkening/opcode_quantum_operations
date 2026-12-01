@@ -15,10 +15,10 @@ static uint32_t *when;   /* per qubit: layer of its last gate */
 static uint32_t *tmx, *ttg;
 static size_t    cap;
 static uint64_t  kinds[CQ_G_KINDS], total, nseen;
-static uint32_t  depth, tchain, twide, ccx_tc, maxidx, setidx;
+static uint32_t  depth, tchain, twide, ccx_tc, maxidx, setidx;   /* maxidx, setidx: highest index a gate or cq_replay_set_bit wrote since the reset */
 static uint32_t *lvl;    /* per T layer: the and__body in it */
 static size_t    nlvl;
-static int       ttrack;   /* highest index a gate or cq_replay_set_bit wrote since the reset */
+static int       ttrack;
 static double    angles[CQ_REPLAY_ANGLES];
 static uint64_t  nrot;
 

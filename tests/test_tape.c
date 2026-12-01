@@ -1,4 +1,4 @@
-/* Tape and abort §1.11 (kmgy.22). Each scenario runs in a forked child whose stdout and stderr
+/* Tape and abort §1.11. Each scenario runs in a forked child whose stdout and stderr
  * go to a pipe, so the real end of the shot (process exit, abort_i1) and the real host calls
  * are what is tested. The callees below are found by name (dlsym): they are not static. */
 #undef NDEBUG
@@ -304,7 +304,7 @@ static void rest_fd(int fd) {
     printf(" rest=%s|", r);
 }
 
-/* ---- Capture (kmgy.30, §1.11 Resolved and Capture) */
+/* ---- Capture (§1.11 Resolved and Capture) */
 static int P_;       /* a predicate qubit's value */
 static uint64_t N_;  /* a quantum length, address offset or stream choice */
 
@@ -406,7 +406,7 @@ static void vdefer_q(uint32_t t, const char *f, ...) {   /* the va_list's first 
     va_end(ap);
 }
 static void s_cap_va_bytes_q(void) { vdefer_q(cqrt_tape_alloc(), "V %s %d\n", "vs", 5); printf("live\n"); }
-static void s_gap_va_ptr(void) {   /* a deferred vprintf whose va_list pointer is a rail: no rule, kmgy.43 */
+static void s_gap_va_ptr(void) {   /* a deferred vprintf whose va_list pointer is a rail: no rule */
     uint32_t t = cqrt_tape_alloc();
     cqrt_tape_write_i64_lit(t, ptr("%d\n")); cqrt_tape_write_i64(t, q64(ptr(qbuf)));
     cqrt_tape_effect_controlled(cqrt_alloc_i1(1), t, "vprintf", 2);
@@ -449,7 +449,7 @@ static void capture_tests(void) {
     expect_abort(s_stack17, "Limits: more than 16 stack slots", "a host call with more than 16 stack slots of arguments" LIM);
 }
 
-/* ---- INPUT merge rows (kmgy.28, §1.11 host-boundary table). Each child prints r, the bus's view
+/* ---- INPUT merge rows (§1.11 host-boundary table). Each child prints r, the bus's view
  * of the destination and what is left of the input; the parent's model says what they must be. */
 static char dst[64] __attribute__((aligned(64)));
 static void fill(void) { memset(dst, 'X', sizeof dst); }

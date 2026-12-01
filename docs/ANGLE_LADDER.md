@@ -1,9 +1,9 @@
 # Angle ladder: N, the 1/π constant, the guard width
 
-Status: design note, 2026-11-17 (beads `kmgy.17`). The contract is BACKEND_ABI §1.5 and §1.7,
+Status: design note, 2026-11-17. The contract is BACKEND_ABI §1.5 and §1.7,
 with CONSTRUCTION_RULES (CR) winning on any conflict. Line numbers below are from
 `CQ_lang/spec/BACKEND_ABI.md` and `CQ_lang/spec/CONSTRUCTION_RULES.md` as read on that date.
-The circuit itself is `kmgy.18`. This note fixes the numbers it needs.
+This note fixes the numbers the circuit needs.
 
 Result:
 
@@ -188,11 +188,11 @@ In general N: W and R are N + 53 + g wide, the increment and the negation N wide
 vs s = 2, only the constant changes (C vs C >> 1). The Ry and the phase forms each get their
 own fixed table or constant.
 
-Which of the two step-4 constructions ships is decided in `kmgy.18` by measured depth (NORTH_STAR
+Which of the two step-4 constructions ships is decided by measured depth (NORTH_STAR
 depth-first rule). The QROM is O(2046) deep. The barrel shift is 11 controlled-shift layers over
 about 1139 + 169 qubits, logarithmic apart from fan-out of each shift bit.
 
-**Built, 2026-11-17 (`kmgy.18`).** The circuit is `src/kernels/ladder.c` (`cq_angle_k_circuit`),
+**Built.** The circuit is `src/kernels/ladder.c` (`cq_angle_k_circuit`),
 the rotations `src/ladder.c`, the test `tests/test_ladder.c`. Differences from the outline above:
 
 - Steps 6 and 7 are one N-bit add: K = (p_hi ⊕ s) + (p_round ⊕ s), since −(x + r) = ~x + ~r mod
@@ -208,8 +208,8 @@ the rotations `src/ladder.c`, the test `tests/test_ladder.c`. Differences from t
 
   | window | depth | gates | qubits |
   |---|---|---|---|
-  | **barrel (ships)** | 245 | 163,127 | 47,860 |
-  | table | 1,854 | 340,581 | 44,596 |
+  | **barrel (ships)** | 245 | 163,083 | 47,860 |
+  | table | 1,853 | 340,537 | 44,596 |
 
   The 53 × 169 multiply is ~31 deep of the barrel's ~120 forward. A whole `ry_<W>_qangle` call is
   depth ~300 (the reduction, N = 53 rounds of controlled Ry, the undo) at every width: for W ≤ N
@@ -224,10 +224,10 @@ large |x|.
 ## 6. Open questions
 
 1. **Ladder angles are doubles.** ABI line 268–270 says the ladder is "exact when val lies on the
-   grid", but the seven-operation interface only carries `double`, so P·2^(i−N) is emitted as
+   grid", but the gate interface only carries `double`, so P·2^(i−N) is emitted as
    fl(P)·2^(i−N), off by |P − fl(P)| in total (§2). The ABI does not say which angle to emit.
    This note assumes fl(P)·2^(i−N), an exact power-of-two scaling. To confirm with the ABI
-   owner. *Closed 2026-11-17:* decided as fl(P)·2^(i−N) (beads `kmgy.18`) and built so.
+   owner. *Closed 2026-11-17:* decided as fl(P)·2^(i−N) and built so.
 2. **The one-rotation classical path.** It emits Ry(P·k/2^N) as a double, one more rounding,
    fl(fl(P)·k·2^−N). It can differ from the quantum ladder's total by half an ulp. The ABI
    requires both to use the same k, which they do. It does not require the same double.
@@ -258,5 +258,5 @@ $ python3 tests/ref/k_ref.py --N 53 --count 1000 --seed 1 > vectors.txt
 $ python3 tests/ref/k_ref.py --bits 3d06c6cbc45dc8de      # explicit patterns
 ```
 
-Tests in `kmgy.18` should feed the §4 witnesses explicitly (`guard_search.py` prints them),
+Tests should feed the §4 witnesses explicitly (`guard_search.py` prints them),
 since random sampling almost never lands near a boundary.

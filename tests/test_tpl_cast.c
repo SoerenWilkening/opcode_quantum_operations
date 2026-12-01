@@ -1,4 +1,4 @@
-/* ABI §2.6 zext, sext, trunc (kmgy.15): every pair of cq_cast_pairs.h through the sampled
+/* ABI §2.6 zext, sext, trunc: every pair of cq_cast_pairs.h through the sampled
  * harness (200 seeded samples per pair and op, edge values first, both modes, forward and _unc), exact cost
  * of zext/trunc, sext depth against the chain bound, the pair list against CQ_WIDTHS, and
  * the link check. `--count` prints the number of symbols that must exist (for the nm test). */
@@ -94,7 +94,7 @@ static const uint32_t all[] = { CQ_WIDTHS(BITS_) };
 static const uint32_t pairs[][2] = { CQ_CAST_PAIRS(PAIR_) };
 
 int main(int argc, char **argv) {
-    hx_max_samples = 200;   /* 315 (op, pair) cases: 200 samples each keeps the run in seconds */
+    hx_max_samples = 200;   /* 1488 (op, pair) cases: 200 samples each keeps the run in seconds */
     if (argc > 1 && !strcmp(argv[1], "--count")) { printf("%zu\n", sizeof linked / sizeof *linked); return 0; }
     /* The pair list is exactly every i < j of CQ_WIDTHS, in order. */
     unsigned k = 0;

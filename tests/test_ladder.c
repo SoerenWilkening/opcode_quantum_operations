@@ -1,4 +1,4 @@
-/* The angle ladder for a quantum angle rail (kmgy.18): the reduction circuit K = k(A) against
+/* The angle ladder for a quantum angle rail: the reduction circuit K = k(A) against
  * tests/ref/k_vectors.txt (tests/ref/k_ref.py, both P), fully and partly quantum A; the public
  * _qangle forms' gate streams; agreement with the one-rotation classical path. Always asserts.
  * Fully quantum A costs ~15 ms a vector, so by default: the specials and witnesses (172 lines) with both

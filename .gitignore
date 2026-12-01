@@ -1,3 +1,5 @@
+# macOS
+.DS_Store
 
 # Beads / Dolt files (added by bd init)
 .dolt/
@@ -9,8 +11,7 @@
 # Editor / IDE
 .idea/
 
-# Agent worktrees are created INSIDE the repo at .claude/worktrees/agent-*/, so a
-# `git add -A` would stage full checkouts (bd 4ib). .claude/settings.json stays tracked.
+# Agent worktrees are created inside the repository
 .claude/worktrees/
 
 # CMake build trees
@@ -18,23 +19,9 @@ build*/
 cmake-build-*/
 compile_commands.json
 
-# Python bytecode from shim/gen_shim.py and the two Step-22 suites. The ctest
-# registration also sets PYTHONDONTWRITEBYTECODE=1; this catches a bare run.
+# Python bytecode (tests/ir/gen.py, tests/ref/*.py)
 __pycache__/
 *.pyc
 
-# tools/qtg — the arXiv:2310.06623 Quantum Tree Generator demo. Untracked for
-# now: it drives libcqops' INTERNAL surface (kernels, M06, M22) rather than the
-# frozen cqrt_* ABI, it is registered in no CMake file, and it is named in
-# none of the three planning docs. Track it when it gets a bead and a home.
-tools/qtg/
-
-# The lab report PDF is a build product; the .tex under docs/labreport/ is
-# the artefact. Regenerate with `make labreport`.
-docs/labreport/*.pdf
-docs/labreport/*.aux
-docs/labreport/*.log
-docs/labreport/*.out
-docs/labreport/*.toc
-docs/labreport/data/.probe_scratch
+# Local examples: CMake builds each examples/<name>.c that is there
 examples/

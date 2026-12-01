@@ -1,4 +1,4 @@
-/* Rotations with a classical angle (kmgy.7): the gate stream of every rotation symbol at every
+/* Rotations with a classical angle: the gate stream of every rotation symbol at every
  * width (the replay backend ignores angles, so no values), the emitted angles, and the host
  * k(a) against tests/ref/k_vectors.txt (tests/ref/k_ref.py); a quantum A takes the ladder. Always asserts. */
 #undef NDEBUG
@@ -113,7 +113,7 @@ static void check(uint32_t w, ry_fn ry, ryc_fn ryc, ryq_fn ryq, ryqc_fn ryqc) {
     }
 }
 
-/* One qubit in A takes the ladder circuit (kmgy.18, tested in tests/test_ladder.c): N rotations per
+/* One qubit in A takes the ladder circuit (tested in tests/test_ladder.c): N rotations per
  * target bit, not the one host-computed rotation. */
 static void quantum_A(void) {
     uint32_t base = cq_pool_live();

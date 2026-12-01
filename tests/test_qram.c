@@ -1,4 +1,4 @@
-/* Memory bus §1.10 with a quantum address (kmgy.21, docs/QRAM_CONSTRUCTION.md): load, swap, store
+/* Memory bus §1.10 with a quantum address (docs/QRAM_CONSTRUCTION.md): load, swap, store
  * and their controlled forms at i8, i16, i17 and i64, q = 1..6 quantum address bits at low, high,
  * scattered and wrapping positions, against a plain C model of memory + overlay; every ancilla
  * back; the depth formula of the note in the clean case and linear growth in q; the cap abort;

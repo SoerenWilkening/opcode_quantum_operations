@@ -32,7 +32,7 @@ static const cq_kernel sext[] = {
       "so the written result bits cannot be the copies. Own construction, copy count chosen to minimise depth" },
 };
 
-/* kmgy.10: every adder-based op lists the adders in CQ_ADDER_* order (cq_adder_kind relies on it). */
+/* Every adder-based op lists the adders in CQ_ADDER_* order (cq_adder_kind relies on it). */
 #define ADDER_SRC "; the adder records onto a tape: P = a ^ b and generates out of place, then the carries, " \
     "sum into P, XOR into o, tape undone in reverse (Bennett), so o may hold anything and operands are only controls"
 #define RIPPLE_AND_SRC "Ripple carry with one temporary AND per carry (and__body, uncomputed by and__adj: cq_gates.h), " \
@@ -51,7 +51,7 @@ CQ_ARITH_OPS(ARITH_CANDS_)
 #define ARITH_OP_(name, what) [CQ_KOP_ARITH_##name] = { #name, what, 2, 0, CANDS(arith_##name), 0, ARITH_SAMPLES }
 #define ARITH_FLAG_(name, what) [CQ_KOP_ARITH_##name] = { #name, what, 2, 1, CANDS(arith_##name), 0, ARITH_SAMPLES }
 
-/* kmgy.13: bitwise and shifts (src/kernels/bitwise.c, shift.c). */
+/* Bitwise and shifts (src/kernels/bitwise.c, shift.c). */
 #define BITWISE_SRC(f) "BACKEND_ABI §2.3 Impl.: " f " per bit straight onto o, no ancilla; a literal is a classical rail the emitter folds"
 static const cq_kernel and_[] = { { "ccx", cq_k_and, NULL, BITWISE_SRC("CCX(a_i, b_i, o_i)") ", depth 1" } };
 static const cq_kernel or_[] = { { "cx_cx_ccx", cq_k_or, NULL, BITWISE_SRC("CX(a_i), CX(b_i), CCX(a_i, b_i) onto o_i") ", depth 3: "
@@ -78,7 +78,7 @@ SHIFT_CANDS_(ashr)
 SHIFT_CANDS_(fshl)
 SHIFT_CANDS_(fshr)
 
-/* kmgy.12: divide and remainder (src/kernels/div.c). */
+/* Divide and remainder (src/kernels/div.c). */
 #define DIV_SRC "Restoring long division (the pencil-and-paper algorithm; ABI §2.2 cites BJ _soft_udiv_compile, not read here), " \
     "ours as a circuit: trip n compares the n-bit partial remainder with b by the carry out of R' + ~b + 1, ANDed with " \
     "[b < 2^n] (a Kogge-Stone suffix AND of ~b), and selects the new remainder as R' ^ q(~b ^ carries) through a CX " \
@@ -107,7 +107,7 @@ CQ_DIV_OPS(DIV_CANDS_)
 /* An i200 call is ~10^7 gates; depth does not depend on the values (tests/test_tpl_div.c checks them). */
 #define DIV_OP_(name, what) [CQ_KOP_DIV_##name] = { #name, what, 2, 0, CANDS(div_##name), 0, 2 }
 
-/* kmgy.16: bit counting (src/kernels/count.c); listed in CQ_POPCOUNT_* / CQ_CLZ_* order. */
+/* Bit counting (src/kernels/count.c); listed in CQ_POPCOUNT_* / CQ_CLZ_* order. */
 #define COUNT_SRC "; recorded on a tape, the m = bitlen(W) count bits XORed into o, tape undone (Bennett)"
 static const cq_kernel ctpop_[] = {
     { "linear", cq_k_ctpop_linear, NULL, "BACKEND_ABI §2.8 Impl. (BJ: the W bits summed by W - 1 adds), here each bit "
@@ -126,7 +126,7 @@ static const cq_kernel ctlz_[] = { CLZ_SRC(ctlz) };
 static const cq_kernel cttz_[] = { CLZ_SRC(cttz) };
 #define COUNT_SAMPLES 50   /* depth does not depend on the values; tests/test_tpl_count.c checks them */
 
-/* kmgy.11: multiply (src/kernels/mul.c), listed in CQ_MUL_* order. */
+/* Multiply (src/kernels/mul.c), listed in CQ_MUL_* order. */
 #define MUL_SRC "; recorded on a tape, signed products as the modified Baugh-Wooley array (Baugh & Wooley, IEEE Trans. " \
     "Comput. C-22 (1973); not read: complemented sign-row terms plus a constant), result XORed into o, tape undone (Bennett)"
 #define MUL_CANDS_(name, what) static const cq_kernel name##_[] = { \
@@ -141,7 +141,7 @@ MUL_CANDS_(smul_overflow, "; the 2W columns, o ^= OR over W-1 <= i < 2W-1 of p_i
 /* An i200 call is ~10^6 gates and ~10^5 scratch bits; depth does not depend on the values (tests/test_tpl_mul.c checks them). */
 #define MUL_SAMPLES 4
 
-/* kmgy.14: compare, select, min/max, abs (src/kernels/cmp.c); compare kinds in CQ_CMP_* order, select in CQ_SEL_*. */
+/* Compare, select, min/max, abs (src/kernels/cmp.c); compare kinds in CQ_CMP_* order, select in CQ_SEL_*. */
 #define CMP_TAPE "; scratch recorded on a tape, the flag's last gates onto o, tape undone (Bennett)"
 #define CMP_EQ_CANDS_(p) \
     { "chain", cq_k_icmp_##p##_chain, NULL, "BACKEND_ABI §2.4 Impl. (BJ lower_eq!, not read): XNOR of the operands per bit " \
@@ -195,7 +195,7 @@ static const cq_kernel abs_[] = {
 #define ICMP_OP_(p, base, swap, neg) [CQ_KOP_ICMP_##p] = { "icmp_" #p, "o (i1) ^= [a " #p " b] (ABI §2.4).", 2, 1, CANDS(icmp_##p##_), 0, CMP_SAMPLES },
 #define MINMAX_OP_(name, base, max) [CQ_KOP_##name] = { #name, "o ^= " #name "(a, b) (ABI §2.7).", 2, 0, CANDS(name##_), 0, CMP_SAMPLES },
 
-/* kmgy.18: the angle-ladder reduction (src/kernels/ladder.c), listed in CQ_ANGLE_* order. */
+/* The angle-ladder reduction (src/kernels/ladder.c), listed in CQ_ANGLE_* order. */
 #define ANGLE_SRC "docs/ANGLE_LADDER.md §5 (BACKEND_ABI §1.5 Impl.): exponent flags by the EQ compare, m = significand AND " \
     "NOT [e = 0x7FF], the 169-bit window of 1/pi selected by e, the 53 x 169 tree multiply (cq_mul) keeping bits 115 .. 168, " \
     "K = (p_hi ^ s) + (p_115 ^ s) by one adder (rounding and negation together); recorded on a tape, K XORed into o, undone. "

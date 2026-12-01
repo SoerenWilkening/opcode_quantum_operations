@@ -1,4 +1,4 @@
-/* Tape and abort, BACKEND_ABI §1.11 (kmgy.22, kmgy.30, kmgy.28). One event sequence per process,
+/* Tape and abort, BACKEND_ABI §1.11. One event sequence per process,
  * in call order. An event is performed at its completion when it is resolved (classical predicate
  * and fields, every cell of a buffer it reads HOST, every earlier event done); otherwise it is
  * deferred, its buffers captured through the bus at the call, and performed at the end of the
@@ -12,7 +12,7 @@
  * Backend limits the ABI permits (§1.11 Limits) fail loudly, each with its own message (LIMIT):
  * ungetc's quantum character, an INPUT call's quantum format or va_list pointer, positional %n$,
  * more than 16 stack slots, a rail with too many quantum bits to enumerate. What the ABI does not
- * rule aborts naming opcode_quantum_operations-kmgy.43: a deferred v-form's va_list pointer that
+ * rule aborts: a deferred v-form's va_list pointer that
  * is a quantum rail. */
 #if defined(__linux__)
 #define _GNU_SOURCE

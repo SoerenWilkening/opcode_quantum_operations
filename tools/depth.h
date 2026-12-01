@@ -1,4 +1,4 @@
-/* Depth-table measurement (kmgy.9), shared by tools/depth_table and tests/test_depth. */
+/* Depth-table measurement, shared by tools/depth_table and tests/test_depth. */
 #ifndef CQ_DEPTH_H
 #define CQ_DEPTH_H
 #include <stdio.h>

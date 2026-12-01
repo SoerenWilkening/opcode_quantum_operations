@@ -1,4 +1,4 @@
-/* Demo operation of the depth tooling (kmgy.9): o[0] ^= parity of a. Not an ABI template. */
+/* Demo operation of the depth tooling: o[0] ^= parity of a. Not an ABI template. */
 #include "cq_rt.h"
 #include "kernels.h"
 

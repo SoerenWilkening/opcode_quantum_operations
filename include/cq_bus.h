@@ -1,6 +1,6 @@
 /* Runtime internals of the memory bus (BACKEND_ABI §1.10): host memory access that never
  * faults, and the cells with their HOST/QUANTUM overlay. src/bus.c builds the classical-address
- * accesses on these; the quantum-address path (kmgy.21) reads and writes each cell of its
+ * accesses on these; the quantum-address path reads and writes each cell of its
  * reachable set through the same two cell functions. */
 #ifndef CQ_BUS_H
 #define CQ_BUS_H

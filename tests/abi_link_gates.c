@@ -1,5 +1,5 @@
-/* A second, independent definition of the seven operations (kmgy.23, NORTH_STAR "Done when" 1: "any
- * definition of the seven operations"): one bit per qubit and a gate count, nothing shared with
+/* A second, independent definition of the nine operations (NORTH_STAR "Done when" 1):
+ * one bit per qubit and a gate count, nothing shared with
  * src/gates_replay.c. Rotations count and do nothing. Prints the count at exit; no gate at all fails. */
 #include <stdint.h>
 #include <stdio.h>

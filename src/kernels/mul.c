@@ -1,4 +1,4 @@
-/* The multiplier (kmgy.11): cq_mul (kernels.h) and the BACKEND_ABI §2.2 mul and §2.7
+/* The multiplier: cq_mul (kernels.h) and the BACKEND_ABI §2.2 mul and §2.7
  * umul_overflow, smul_overflow kernels built on it. Two constructions, both recorded on a tape:
  *   shift-and-add: one row of partial products per bit of y, added one after the other by
  *     cq_adder (the adder add ships at that row's width);

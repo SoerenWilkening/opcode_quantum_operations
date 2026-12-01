@@ -1,6 +1,7 @@
-# Regenerate caller.ll (optional; the .ll is the test source): python3 gen.py > caller.ll
+# Generator of the checked-in tests/ir/caller.ll. Regenerate (optional; the .ll is the test source):
+#   cd tests/ir && python3 gen.py > caller.ll
 # Emit an LLVM IR caller of every core entry point with a literal or a typed return, and of the
-# template and tape entry points whose literals cross the calling convention (kmgy.33).
+# template and tape entry points whose literals cross the calling convention.
 import random
 random.seed(7)
 ints=[1,3,4,5,6,7,8,10,13,14,15,16,17,24,26,28,29,31,32,33,40,43,48,50,56,63,64,80,100,112,128,200]
@@ -71,7 +72,7 @@ def run(name, W, ty, retattr, frombits, tobits, wbits):
 for W in ints: run(f'i{W}',W,f'i{W}',ext.get(W,''),True,True,W)
 for nm,ty,b in fps: run(nm,0,ty,'',False,False,b)
 
-# Templates (kmgy.33): every wide width, i128, i100, and i17 (junk in the high register bits).
+# Templates: every wide width, i128, i100, and i17 (junk in the high register bits).
 # fshl/fshr in all seven shapes: the shapes where a wide literal starts with one integer register
 # left (_qll, _lql, _llq_unc) are the ones LLVM 19.1.7 passes on the stack, docs/ABI_SYMBOLS.md.
 def lit(name, W, val):   # a value of type iW from a volatile global, junk above bit W
@@ -105,7 +106,7 @@ for W in [w for w in ints if w>128]+[128,100,17]:
     for op,ref in (('fshl',fshl),('fshr',fshr)):
         for sfx,sh in shapes: tpl(op, W, sfx, sh, ref)
     for op,sfx,sh,ref in bins: tpl(op, W, sfx, sh, ref)
-    # kmgy.14: select in every shape (_ll at i200: arm2 after r9 is left unused), compares (i1 result), min/max, abs.
+    # Select in every shape (_ll at i200: arm2 after r9 is left unused), compares (i1 result), min/max, abs.
     for sfx,sh in (('','cqq'),('_hl','cql'),('_lh','clq'),('_ll','cll')): tpl('select', W, sfx, sh, lambda W,c,a,b: a if c else b)
     sg=lambda W,x: x-(1<<W) if x>>(W-1) else x
     tpl('icmp_slt', W, '_hl', 'ql', lambda W,a,b: int(sg(W,a)<sg(W,b)), 1)

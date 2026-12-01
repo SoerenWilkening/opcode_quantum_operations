@@ -1,4 +1,4 @@
-/* ABI §2.2 mul and §2.7 umul_overflow, smul_overflow (kmgy.11): every public symbol, both shapes,
+/* ABI §2.2 mul and §2.7 umul_overflow, smul_overflow: every public symbol, both shapes,
  * every width, through the sampled harness in both modes, ancillae checked back to |0>; aliasing,
  * literal cost, cq_invert, the cq_mul window API at unequal widths, and the link check. Always asserts. */
 #undef NDEBUG

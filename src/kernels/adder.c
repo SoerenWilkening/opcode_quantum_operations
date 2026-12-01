@@ -1,4 +1,4 @@
-/* The tape (a Bennett region) and the two adders every integer circuit builds on (kmgy.10).
+/* The tape (a Bennett region) and the three adders every integer circuit builds on.
  * API and contract: kernels.h, "The adder". */
 #include <stdint.h>
 #include <stdio.h>

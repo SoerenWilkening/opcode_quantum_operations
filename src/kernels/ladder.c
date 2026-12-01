@@ -1,4 +1,4 @@
-/* The angle-ladder reduction K = k(A) as a circuit (kmgy.18; BACKEND_ABI §1.5, §1.7;
+/* The angle-ladder reduction K = k(A) as a circuit (BACKEND_ABI §1.5, §1.7;
  * docs/ANGLE_LADDER.md §5), bit for bit the host cq_angle_k (src/angle_k.c):
  *   [e == 0], [e == 0x7FF] by the EQ compare; e' = e with e'_0 = e_0 ^ [e == 0] (a subnormal has e = 1);
  *   m = (f, [e != 0]) AND NOT [e == 0x7FF] (Inf/NaN: m = 0, so k = 0);

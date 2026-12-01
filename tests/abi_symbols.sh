@@ -1,10 +1,10 @@
 #!/bin/sh
-# The symbol check of kmgy.23 (NORTH_STAR "Done when" 1-2): libcq_backend.a against the ABI's
+# The symbol check (NORTH_STAR "Done when" 1-2): libcq_backend.a against the ABI's
 # in-scope list (tests/abi_expected.c) and its out-of-scope names, by nm.
 # Usage: abi_symbols.sh <nm> <abi_expected> <libcq_backend.a> <build dir>
 # Fails on: an expected symbol not defined; a public cqrt_*/cq_template_* symbol
 # defined that the list lacks; an out-of-scope or retired name defined; a __quantum__qis__*
-# operation defined, or one referenced that is not one of the seven, or one of the seven never
+# operation defined, or one referenced that is not one of the nine, or one of the nine never
 # referenced; a cq/cqrt symbol the archive references and does not define; an expected symbol no test
 # object references. (That nothing outside src/templates/ references a cq_template_* is the test
 # templates_layering, by object.) Prints counts per family, and the internal globals nothing else references.
@@ -65,14 +65,14 @@ printf '%s\n' "$OUT" > "$T/out"
 cat "$T/all_def" "$T/exp_all" | sort -u | grep -Ef "$T/out" | grep -vxE 'cqrt_rz_i1|cqrt_qram_alloc_i8' > "$T/x"
 [ -s "$T/x" ] && bad "out-of-scope or retired names defined or expected" "$T/x"
 
-# 4. The seven operations and the temporary AND pair (cq_gates.h): not defined by the archive, referenced, and nothing else of QIR.
+# 4. The nine operations (cq_gates.h): not defined by the archive, referenced, and nothing else of QIR.
 SEVEN='__quantum__qis__x__body __quantum__qis__cnot__body __quantum__qis__ccx__body __quantum__qis__and__body __quantum__qis__and__adj __quantum__qis__ry__body __quantum__qis__ry__ctl __quantum__qis__rz__body __quantum__qis__m__body'
 printf '%s\n' $SEVEN | sort > "$T/seven"
 grep '^__quantum__' "$T/all_def" > "$T/x"; [ -s "$T/x" ] && bad "__quantum__* defined in the archives" "$T/x"
 awk '$2 == "U" && $3 ~ /^__quantum__/ { print $3 }' "$T/lib" | sort -u > "$T/qref"
-comm -23 "$T/qref" "$T/seven" > "$T/x"; [ -s "$T/x" ] && bad "__quantum__* referenced that is not one of the seven" "$T/x"
+comm -23 "$T/qref" "$T/seven" > "$T/x"; [ -s "$T/x" ] && bad "__quantum__* referenced that is not one of the nine" "$T/x"
 comm -13 "$T/qref" "$T/seven" > "$T/x"
-[ -s "$T/x" ] && bad "one of the seven never referenced by libcq_backend.a" "$T/x"
+[ -s "$T/x" ] && bad "one of the nine never referenced by libcq_backend.a" "$T/x"
 
 # 5. Link order main.o libcq_backend.a <gate backend>: every cq/cqrt symbol the archive references is
 #    defined by it.

@@ -1,4 +1,4 @@
-/* Trace backend self-test: the seven operations and the operation notes, written at exit to the
+/* Trace backend self-test: the nine operations and the operation notes, written at exit to the
  * file named by CQ_TRACE; the `trace` test compares it with tests/trace_expected.txt. */
 #include "cq_gates.h"
 

@@ -3,7 +3,7 @@
 Status: design outline, corrected 2026-11-17. The contract is BACKEND_ABI §1.10 (one bus, 2^64
 byte cells, HOST/QUANTUM overlay). This file fixes the decoder family and lists the literature.
 Gate lists, counts and depth proofs are in `docs/QRAM_CONSTRUCTION.md` and are not repeated
-here; where this file and that note differ, the note wins. Decision (user, 2026-11-17, kmgy.27):
+here; where this file and that note differ, the note wins. Decision (user, 2026-11-17):
 the fan-out decoder ships.
 
 ## Requirements
@@ -20,8 +20,11 @@ the fan-out decoder ships.
 
 An address rail is 64 tri-valued bits. Its classical bits are known, so the cells it can reach
 are the 2^q assignments of its q quantum bits. q = 0 is the `_hl` path: no decoder at all.
-q above a configured cap is a hard error. The cap is a build-time resource limit of ours, not
-part of the ABI: ancilla cost is O(w·2^q) for an access touching w bits.
+Where the address rail's note names objects, or fewer cells are registered than 2^q, the
+registered cells bound the set further (QRAM_CONSTRUCTION.md §11). No access aborts on its bit
+count: the registered objects hold at most 2^Q cells, Q being the run-time setting
+`CQ_MAX_QADDR_BITS` (0..24, default 22), and a registration above that aborts. Ancilla cost is
+O(w·2^q) for an access touching w bits.
 
 This bound is ours (it follows from the lazy bit, ABI §0 and §1.10 "the bound it can prove").
 It is not from the literature.

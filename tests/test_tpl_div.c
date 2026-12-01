@@ -1,4 +1,4 @@
-/* ABI §2.2 udiv, urem, sdiv, srem (kmgy.12): every public symbol, every shape, every width, through
+/* ABI §2.2 udiv, urem, sdiv, srem: every public symbol, every shape, every width, through
  * the sampled harness in both modes against CR §2's totalization, ancillae checked back to |0>;
  * pinned edge cases, aliasing, literal folding, cq_invert and the link check. Always asserts. */
 #undef NDEBUG
@@ -193,7 +193,7 @@ static void pinned(const bin_fn *f, uint32_t w) {
 INV_(i7, 7, lit_i7)
 INV_(i32, 32, lit_i32)
 
-/* ---- goldschmidt_dadda (kmgy.34) through its own cq_k_* kernels: kernel_choice ships it only from some
+/* ---- goldschmidt_dadda through its own cq_k_* kernels: kernel_choice ships it only from some
  * width up, so the templates above would leave it untested below. Every (a, b) at W <= 5 forced-quantum
  * (ancillae and pool checked) and all-classical (no gate, no qubit), at W = 6 all-classical; adversarial
  * pairs wider (divisor 0, 1, 2, 3, -1, powers of two and their neighbours, INT_MIN / -1, a < b, a = b, and

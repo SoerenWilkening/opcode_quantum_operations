@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.8 ctpop, ctlz, cttz (kmgy.16): o ^= count(a). The result has width W, and the
+/* BACKEND_ABI §2.8 ctpop, ctlz, cttz: o ^= count(a). The result has width W, and the
  * count is at most W < 2^m, m = bitlen(W), so it lands in o's low m bits and the rest of o is
  * untouched. ctlz(0) = cttz(0) = W (ABI §2.8, CR §2); there is no is_zero_poison argument.
  * The counting circuits work on arrays of bit pointers (API: kernels.h, "Bit counting"), so

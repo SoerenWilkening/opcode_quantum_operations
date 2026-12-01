@@ -1,4 +1,4 @@
-/* The memory bus with a quantum address (BACKEND_ABI §1.10, issue kmgy.21): the fan-out decoder
+/* The memory bus with a quantum address (BACKEND_ABI §1.10): the fan-out decoder
  * and the leaf operations of docs/QRAM_CONSTRUCTION.md §2.2, §2.3 and §3, in that note's names.
  * The reachable set is the object bound (§11) where the rail's note names objects and that gives fewer
  * leaves than the 2^q assignments of its q qubits; else the memory bound: every registered cell the
@@ -150,9 +150,9 @@ static uint64_t spread(uint64_t x, const object *o) {
     return v;
 }
 
-/* The objects that bound addr (0: none, take the memory bound); *tot their leaves. */
 static int fits(const object *o, uint64_t x, uint64_t base, uint64_t qm) { return !(((o->s + spread(x, o)) ^ base) & ~qm); }
 
+/* The objects that bound addr (0: none, take the memory bound); *tot their leaves. */
 static int objects(cq_note nt, const cq_bit *addr, uint64_t base, uint64_t qm, object *X, uint64_t *tot) {
     int m = 0;
     *tot = 0;
