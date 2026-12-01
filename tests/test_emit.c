@@ -80,6 +80,7 @@ static void too_wide(void)    { cq_rail_alloc(CQ_RAIL_MAX_WIDTH + 1, NULL); }
 static void double_give(void) { uint32_t q = cq_pool_take(); cq_pool_give(q); cq_pool_give(q); }
 
 int main(void) {
+    cq_rank_set(CQ_RANK_DEPTH);   /* the gate counts and depths below are the default ranking's */
     /* X */
     row(X, "0", NONE, 0);
     row(X, "1", NONE, 0);

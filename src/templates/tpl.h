@@ -25,7 +25,7 @@ static inline uint32_t cq_tpl_run(int op, uint32_t w, uint32_t o, const uint32_t
     int32_t h[4];
     for (int j = 0; j < kop->nargs; j++) {
         h[j] = (int32_t)args[j];
-        uint32_t aw = op == CQ_KOP_SELECT && !j ? 1 : w;   /* select's condition is i1 (kmgy.14) */
+        uint32_t aw = op == CQ_KOP_SELECT && !j ? 1 : w;   /* select's condition is i1 */
         if (cq_rail_width(h[j]) != aw) { fprintf(stderr, "cq_template_%s: operand %d is not i%u\n", kop->name, j, aw); abort(); }
     }
     if (!o) o = (uint32_t)cq_rail_alloc(ow, NULL);
@@ -63,7 +63,7 @@ static inline uint32_t cq_tpl_run(int op, uint32_t w, uint32_t o, const uint32_t
     uint32_t cq_template_##name##_##n(uint32_t a) { return cq_tpl_run(kop, bits, 0, &a, 0); } \
     void cq_template_##name##_##n##_unc(uint32_t o, uint32_t a) { cq_tpl_run(kop, bits, o, &a, 1); }
 
-/* ---- Casts (kmgy.15): the operand is i<from>, the result i<to>; the kernel is keyed by to. */
+/* ---- Casts: the operand is i<from>, the result i<to>; the kernel is keyed by to. */
 static inline uint32_t cq_tpl_cast_run(int op, uint32_t from, uint32_t to, uint32_t o, uint32_t a, int unc) {
     const cq_kernel_op *kop = &cq_kernel_ops[op];
     if (cq_rail_width((int32_t)a) != from) { fprintf(stderr, "cq_template_%s: operand is not i%u\n", kop->name, from); abort(); }
@@ -86,7 +86,7 @@ static inline uint32_t cq_tpl_cast_run(int op, uint32_t from, uint32_t to, uint3
     uint32_t cq_template_##name##_##f##_to_##t(uint32_t a) { return cq_tpl_cast_run(kop, fb, tb, 0, a, 0); } \
     void cq_template_##name##_##f##_to_##t##_unc(uint32_t o, uint32_t a) { cq_tpl_cast_run(kop, fb, tb, o, a, 1); }
 
-/* ---- Binary ops (a, b) and their literal shapes _hl (a, lit), _lh (lit, b) (kmgy.10).
+/* ---- Binary ops (a, b) and their literal shapes _hl (a, lit), _lh (lit, b).
  * A literal is a classical rail for the call: the kernel folds it into the gates, and
  * freeing it emits nothing (a kernel never targets an operand). */
 static inline uint32_t cq_tpl_run_lit(int op, uint32_t w, uint32_t o, uint32_t h, const uint64_t *v, int lit_first, int unc) {
@@ -109,7 +109,7 @@ static inline uint32_t cq_tpl_run_lit(int op, uint32_t w, uint32_t o, uint32_t h
 #define CQ_TPL_V_NARROW_() const uint64_t v[2] = { (uint64_t)lit, (uint64_t)((unsigned __int128)lit >> 64) }
 #define CQ_TPL_V_WIDE_() const uint64_t v[4] = { l0, l1, l2, l3 }
 
-/* ---- Ternary ops (a, b, k) in every shape of CQ_TPL_TERN_SHAPES (kmgy.13): bit j of lits marks
+/* ---- Ternary ops (a, b, k) in every shape of CQ_TPL_TERN_SHAPES: bit j of lits marks
  * operand j a literal, its limbs in v[j]; it becomes a classical rail for the call. */
 static inline uint32_t cq_tpl_run_lits(int op, uint32_t w, uint32_t o, uint32_t *h, unsigned lits, const uint64_t (*v)[4], int unc) {
     for (int j = 0; j < 3; j++) if (lits >> j & 1) h[j] = (uint32_t)cq_rail_alloc(w, v[j]);

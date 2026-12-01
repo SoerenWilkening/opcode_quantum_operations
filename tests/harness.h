@@ -27,6 +27,7 @@ static inline unsigned __int128 hx_u128(hx_val v) { return (unsigned __int128)v.
 static inline hx_val hx_of_u128(unsigned __int128 x) { return (hx_val){ { (uint64_t)x, (uint64_t)(x >> 64) } }; }
 int32_t hx_to_rail(hx_val v, uint32_t w);        /* classical rail holding v mod 2^w */
 hx_val  hx_from_rail(int32_t h);                 /* measures every bit (qubits go back to the pool) */
+void    hx_pool_clean(void);                     /* aborts unless every free pool qubit reads 0: the ancillae came back clean */
 
 /* o ^= f(args): the result rail o starts at a chosen value, args unchanged.
  * Args have the sample width w (see hx_run_w); the result has out_width (0: also w). */

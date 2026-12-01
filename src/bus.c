@@ -145,12 +145,11 @@ static void access(int op, int inv, const cq_bit *c, uint64_t a, cq_bit *h, uint
     uint32_t s = (w + 7) / 8;
     cq_bit cells[8 * MAX_CELLS];
     uint8_t host[MAX_CELLS];
-    int all = cq_host_read(a, host, s), pq = 0;   /* one read for the common case; else per cell */
-    for (uint32_t j = 0; j < s; j++) pq |= cell_bits(a + j, &cells[8 * j], all ? &host[j] : NULL);   /* a + j wraps mod 2^64 */
+    int all = cq_host_read(a, host, s);   /* one read for the common case; else per cell */
+    for (uint32_t j = 0; j < s; j++) cell_bits(a + j, &cells[8 * j], all ? &host[j] : NULL);   /* a + j wraps mod 2^64 */
     cq_note ot[MAX_CELLS];
     uint8_t ow[MAX_CELLS];
     cq_word m = { 0 };
-    (void)pq;
     for (uint32_t j = 0; j < s && op != LOAD && c; j++) ow[j] = (uint8_t)cq_cell_kind(a + j, &ot[j], &m);
     if (op == LOAD || op == BIND) {   /* the cells are controls only: nothing to put back */
         for (uint32_t i = 0; i < w; i++)

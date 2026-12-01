@@ -38,6 +38,7 @@ uint32_t cq_pool_take(void);
 void     cq_pool_give(uint32_t q);      /* caller guarantees q is back in |0> */
 uint32_t cq_pool_live(void);            /* indices currently taken */
 uint32_t cq_pool_minted(void);          /* distinct indices ever handed out */
+void     cq_pool_each_free(void (*f)(uint32_t q));   /* f on every index that is handed out and free */
 
 /* ---- The emitter. Controls are read only; targets may get a qubit. */
 void cq_x     (cq_bit *t);

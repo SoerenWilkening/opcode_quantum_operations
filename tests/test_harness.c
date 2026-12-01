@@ -40,6 +40,7 @@ static void gate_always(int32_t o, const int32_t *a, uint32_t w) { copy(o, a, w)
 static void no_unc(int32_t o, const int32_t *a, uint32_t w) { (void)o; (void)a; (void)w; }
 
 int main(void) {
+    cq_rank_set(CQ_RANK_DEPTH);   /* the gate counts and depths below are the default ranking's */
     /* value helpers: i100 is 100 bits, not 128; i200 is 200, not 256 */
     hx_val ones = hx_ones(CQ_LIMBS * 64);
     assert(hx_eq(hx_mask(ones, 100), (hx_val){ { ~0ull, (1ull << 36) - 1 } }));

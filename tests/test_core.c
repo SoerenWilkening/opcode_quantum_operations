@@ -157,6 +157,7 @@ static const fn linked[] = { CQ_WIDTHS(ADDR_) CQ_FP_WIDTHS(ADDR_)
     (fn)cqrt_push, (fn)cqrt_pop };
 
 int main(void) {
+    cq_rank_set(CQ_RANK_DEPTH);   /* the gate counts and depths below are the default ranking's */
     unsigned nw = 0;
 #define COUNT_(...) nw++;
     CQ_WIDTHS(COUNT_) CQ_FP_WIDTHS(COUNT_)

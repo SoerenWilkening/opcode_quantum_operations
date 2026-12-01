@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.2 mul and §2.7 umul_overflow, smul_overflow (kmgy.11): bare and _hl.
+/* BACKEND_ABI §2.2 mul and §2.7 umul_overflow, smul_overflow: bare and _hl.
  * Declarations: include/cq_template.h. */
 #include "cq_template.h"
 #include "tpl.h"

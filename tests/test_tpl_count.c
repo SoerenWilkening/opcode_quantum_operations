@@ -30,13 +30,6 @@ static hx_val cttz_ref(const hx_val *a, uint32_t w) {
 }
 static hx_val ref_zero(const hx_val *a, uint32_t w) { (void)a; (void)w; return zero; }
 
-/* Every qubit in the pool's free list reads 0: the kernel's ancillae came back clean. */
-static void clean(void) {
-    uint32_t n = cq_pool_minted() - cq_pool_live(), q[8192];
-    assert(n <= 8192);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-}
 
 /* A rail of w bits holding v, forced to qubits when quantum. */
 static uint32_t rail(hx_val v, uint32_t w, int quantum) {
@@ -65,11 +58,11 @@ static void pinned(fwd_fn fwd, unc_fn unc, hx_ref_fn ref, uint32_t w) {
             uint32_t base = cq_pool_live(), a = rail(v[k], w, quantum);
             uint32_t r = fwd(a);
             if (!quantum) assert(cq_replay_gates() == 0 && cq_pool_live() == base);
-            clean();
+            hx_pool_clean();
             assert(hx_eq(hx_from_rail((int32_t)r), ref(&v[k], w)));
             uint32_t s = fwd(a);
             unc(s, a);
-            clean();
+            hx_pool_clean();
             assert(hx_eq(hx_from_rail((int32_t)s), zero) && hx_eq(hx_from_rail((int32_t)a), v[k]));
             if (!quantum) assert(cq_replay_gates() == 0);
             cqrt_free(r); cqrt_free(s); cqrt_free(a);
@@ -84,13 +77,13 @@ static void pinned(fwd_fn fwd, unc_fn unc, hx_ref_fn ref, uint32_t w) {
  * Then the pinned values, and cq_invert: X; invert{X} and invert{X}; X leave o as it was. */
 #define CHECK_(op, n, bits) \
     static void fwd_##op##_##n(int32_t o, const int32_t *a, uint32_t w) { \
-        (void)w; uint32_t r = cq_template_##op##_##n((uint32_t)a[0]); clean(); \
-        cqrt_copy_##n(r, (uint32_t)o); cq_template_##op##_##n##_unc(r, (uint32_t)a[0]); cqrt_free(r); clean(); } \
+        (void)w; uint32_t r = cq_template_##op##_##n((uint32_t)a[0]); hx_pool_clean(); \
+        cqrt_copy_##n(r, (uint32_t)o); cq_template_##op##_##n##_unc(r, (uint32_t)a[0]); cqrt_free(r); hx_pool_clean(); } \
     static void unc_##op##_##n(int32_t o, const int32_t *a, uint32_t w) { (void)w; cq_template_##op##_##n##_unc((uint32_t)o, (uint32_t)a[0]); } \
     static void fi_##op##_##n(int32_t o, const int32_t *a, uint32_t w) { \
-        (void)w; unc_##op##_##n(o, a, w); cqrt_invert_begin(); unc_##op##_##n(o, a, w); cqrt_invert_end(); clean(); } \
+        (void)w; unc_##op##_##n(o, a, w); cqrt_invert_begin(); unc_##op##_##n(o, a, w); cqrt_invert_end(); hx_pool_clean(); } \
     static void if_##op##_##n(int32_t o, const int32_t *a, uint32_t w) { \
-        (void)w; cqrt_invert_begin(); unc_##op##_##n(o, a, w); cqrt_invert_end(); unc_##op##_##n(o, a, w); clean(); } \
+        (void)w; cqrt_invert_begin(); unc_##op##_##n(o, a, w); cqrt_invert_end(); unc_##op##_##n(o, a, w); hx_pool_clean(); } \
     static void check_##op##_##n(void) { \
         const hx_op h = { "cq_template_" #op "_" #n, 1, 0, fwd_##op##_##n, unc_##op##_##n, op##_ref }; \
         const hx_op inv = { "invert cq_template_" #op "_" #n, 1, 0, fi_##op##_##n, if_##op##_##n, ref_zero }; \

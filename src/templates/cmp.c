@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.4 icmp, §2.5 select, §2.7 smax smin umax umin abs (kmgy.14), every shape.
+/* BACKEND_ABI §2.4 icmp, §2.5 select, §2.7 smax smin umax umin abs, every shape.
  * Declarations: include/cq_template.h. */
 #include "cq_template.h"
 #include "tpl.h"

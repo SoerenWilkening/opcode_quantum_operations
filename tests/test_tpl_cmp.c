@@ -74,13 +74,6 @@ static hx_val edge_of(hx_val v, uint32_t w) {
     return hx_mask(u, w);
 }
 
-/* Every qubit in the pool's free list reads 0: the kernel's ancillae came back clean. */
-static void clean(void) {
-    uint32_t n = cq_pool_minted() - cq_pool_live(), q[8192];
-    assert(n <= 8192);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-}
 
 /* A rail of w bits holding v, quantum like the sample's rail h. */
 static uint32_t rail_like(int32_t h, hx_val v, uint32_t w) {
@@ -99,8 +92,8 @@ static uint32_t rail_like(int32_t h, hx_val v, uint32_t w) {
  * owb its width for the harness (0: W); AW the operand widths (NULL: all W). */
 #define SHAPE_(tag, ow, owb, bits, nargs, AW, REFX, PRE, FWD, UNC, POST, N) \
     static void f_##tag(int32_t o, const int32_t *a, uint32_t w) { \
-        (void)w; (void)a; PRE; uint32_t r = FWD; clean(); cqrt_copy_##ow(r, (uint32_t)o); \
-        { uint32_t dst = r; UNC; } cqrt_free(r); POST; clean(); } \
+        (void)w; (void)a; PRE; uint32_t r = FWD; hx_pool_clean(); cqrt_copy_##ow(r, (uint32_t)o); \
+        { uint32_t dst = r; UNC; } cqrt_free(r); POST; hx_pool_clean(); } \
     static void u_##tag(int32_t o, const int32_t *a, uint32_t w) { (void)w; (void)a; PRE; { uint32_t dst = (uint32_t)o; UNC; } POST; } \
     static hx_val r_##tag(const hx_val *a, uint32_t w) { REFX; } \
     static void c_##tag(void) { const hx_op h = { #tag, nargs, owb, f_##tag, u_##tag, r_##tag }; \
@@ -247,7 +240,7 @@ static void ov_op(int32_t o, const int32_t *args, uint32_t w) {
     cq_select(ov_kind, &t, cq_rail_bits(args[0]), x, x + ov_s, y, w - ov_s, ov_rec);
     for (uint32_t i = 0; ov_rec && i < w - ov_s; i++) cq_cx(&y[i], &ob[i]);
     cq_tape_undo(&t);
-    clean();
+    hx_pool_clean();
 }
 static hx_val ov_ref(const hx_val *a, uint32_t w) {
     hx_val r = { { 0 } };
@@ -286,7 +279,7 @@ static void check_overlap(void) {
                     assert(hx_run_w(&h, ws[i], cond_w, 0, NULL) == HX_OK);
                     hx_max_samples = 0;
                 }
-                assert(sel_depth(ov_kind, ws[i] - ov_s, ov_s, 1) == sel_depth(ov_kind, ws[i] - ov_s, ov_s, 0));
+                assert(cq_rank != CQ_RANK_DEPTH || sel_depth(ov_kind, ws[i] - ov_s, ov_s, 1) == sel_depth(ov_kind, ws[i] - ov_s, ov_s, 0));   /* a depth of the default ranking */
             }
     c_select_same_i64();
     printf("cq_select on overlapping slices of one rail, select(c, x, x): ok\n");

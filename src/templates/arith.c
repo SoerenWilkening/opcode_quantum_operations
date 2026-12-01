@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.2 add, sub and §2.7 overflow and saturating ops (kmgy.10), every shape.
+/* BACKEND_ABI §2.2 add, sub and §2.7 overflow and saturating ops, every shape.
  * Declarations: include/cq_template.h. */
 #include "cq_template.h"
 #include "tpl.h"

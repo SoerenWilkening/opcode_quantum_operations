@@ -53,13 +53,6 @@ static hx_val ref(int op, const hx_val *a, uint32_t w) {
     }
 }
 
-/* Every qubit in the pool's free list reads 0: the kernel's ancillae came back clean. */
-static void clean(void) {
-    uint32_t n = cq_pool_minted() - cq_pool_live(), q[4096];
-    assert(n <= 4096);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-}
 
 /* A literal from a sample value, with garbage above bit w (only the low w bits may be read). */
 #define LITN_(bits, v) ((CQRT_UINT(bits))(hx_u128(v) | ((bits) < 128 ? ~(unsigned __int128)0 << ((bits) % 128) : 0)))
@@ -70,8 +63,8 @@ static void clean(void) {
  * owb its width for the harness (0: W). */
 #define SHAPE_(tag, ow, owb, bits, OPN, FWD, UNC, N) \
     static void f_##tag(int32_t o, const int32_t *a, uint32_t w) { \
-        (void)w; (void)a; uint32_t r = FWD; clean(); cqrt_copy_##ow(r, (uint32_t)o); \
-        { uint32_t dst = r; UNC; } cqrt_free(r); clean(); } \
+        (void)w; (void)a; uint32_t r = FWD; hx_pool_clean(); cqrt_copy_##ow(r, (uint32_t)o); \
+        { uint32_t dst = r; UNC; } cqrt_free(r); hx_pool_clean(); } \
     static void u_##tag(int32_t o, const int32_t *a, uint32_t w) { (void)w; (void)a; uint32_t dst = (uint32_t)o; UNC; } \
     static hx_val r_##tag(const hx_val *a, uint32_t w) { return ref(OPN, a, w); } \
     static void c_##tag(void) { const hx_op h = { #tag, 2, owb, f_##tag, u_##tag, r_##tag }; \

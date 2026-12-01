@@ -121,6 +121,7 @@ static void sample(const fam *f, hx_val s, hx_val d) {
 }
 
 int main(void) {
+    cq_rank_set(CQ_RANK_DEPTH);   /* the gate counts and depths below are the default ranking's */
     printf("%-5s %8s | %21s | %21s\n%-5s %8s | %5s %5s %5s %3s | %5s %5s %5s %3s\n", "", "", "add, s and d qubits", "addc, lit = 2^W - 1",
            "width", "samples", "gates", "CCX", "depth", "anc", "gates", "CCX", "depth", "anc");
     for (size_t k = 0; k < sizeof F / sizeof *F; k++) {

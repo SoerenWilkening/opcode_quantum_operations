@@ -216,6 +216,6 @@ int main(void) {
     check_rz();
     printf("rz_i1 rz_qangle rz_qangle_controlled: ok\n");
     quantum_A();
-    printf("quantum angle rail: the ladder (kmgy.18); %zu symbols linked\n", sizeof linked / sizeof *linked);
+    printf("quantum angle rail: the ladder; %zu symbols linked\n", sizeof linked / sizeof *linked);
     return 0;
 }

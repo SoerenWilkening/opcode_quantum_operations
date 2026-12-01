@@ -8,6 +8,6 @@
 #define CQ_K2 4096
 #endif
 #ifndef CQ_MAX_QADDR_BITS
-#define CQ_MAX_QADDR_BITS 22 /* provisional */
+#define CQ_MAX_QADDR_BITS 22 /* the default of Q; the environment variable of that name overrides it */
 #endif
 #endif
