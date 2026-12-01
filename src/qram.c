@@ -153,8 +153,7 @@ static uint64_t spread(uint64_t x, const object *o) {
 /* The objects that bound addr (0: none, take the memory bound); *tot their leaves. */
 static int fits(const object *o, uint64_t x, uint64_t base, uint64_t qm) { return !(((o->s + spread(x, o)) ^ base) & ~qm); }
 
-static int objects(int32_t ah, const cq_bit *addr, uint64_t base, uint64_t qm, object *X, uint64_t *tot) {
-    cq_note nt = cq_note_get(ah);
+static int objects(cq_note nt, const cq_bit *addr, uint64_t base, uint64_t qm, object *X, uint64_t *tot) {
     int m = 0;
     *tot = 0;
     for (int e = 0; e < nt.n && !cq_qram_force_bits; e++) {   /* an end entry is never inside its object */
@@ -184,7 +183,8 @@ static int objects(int32_t ah, const cq_bit *addr, uint64_t base, uint64_t qm, o
     return *tot ? m : 0;
 }
 
-void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t w, uint32_t sl, int inv) {
+void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t w, uint32_t sl, int inv, const cq_note *ntp) {
+    cq_note nt = ntp ? *ntp : cq_note_get((int32_t)ah);
     const cq_bit *addr = cq_rail_bits((int32_t)ah);
     cq_bit *h = cq_rail_bits((int32_t)hh);
     uint32_t pos[64], q = 0;
@@ -193,12 +193,12 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
         if (cq_bit_is_q(addr[i])) { pos[q++] = i; qm |= 1ull << i; } else base |= (uint64_t)addr[i].kind << i;
     object ob[CQ_NOTE_MAX];
     cq_bit av[CQ_NOTE_MAX][64], sb[CQ_NOTE_MAX][64], nb[CQ_NOTE_MAX][64];   /* operands the tape reads again at the undo */
-    int m = objects((int32_t)ah, addr, base, qm, ob, &tot);
+    int m = objects(nt, addr, base, qm, ob, &tot);
     if (m && q < 64 && tot >= 1ull << q) m = 0;   /* not fewer leaves than the bit pattern */
     uint32_t S = (w + 7) / 8, N = (uint32_t)tot;
     uint64_t *la = NULL;   /* leaf addresses */
     /* "Null": an empty note is an empty bound, the address of an access the program never makes. */
-    int nul = !cq_qram_force_bits && cq_note_get((int32_t)ah).n == 0;
+    int nul = !cq_qram_force_bits && nt.n == 0;
     if (m) la = alloc(N, sizeof *la); else N = nul ? 0 : memory(base, qm, pos, q, &la);
     if (!N) {   /* nothing the address can be: no cell is reached; a store still takes its slot */
         if (getenv("CQ_QRAM_DEBUG")) fprintf(stderr, "cq_qram: w=%u q=%u objects none (%s) leaves=0\n", w, q, nul ? "null" : "memory");

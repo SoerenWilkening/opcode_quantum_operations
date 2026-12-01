@@ -195,8 +195,9 @@ static cq_bit *rail(uint32_t h, uint32_t w) {
  * ctl: the form has control c. Under a classical 0 control nothing is read or touched, and a
  * store still takes its tape slot, which stays |0>.
  * sl: a store's slot rail taken from a tape region at the call (bus_do), 0: a fresh one, taken here. With
- * sl the slot is noted as the h of a swap is, and inv is the store's inverse: its cells get the slot's notes. */
-static void bus_op(int op, int inv, int ctl, uint32_t c, uint32_t m, const uint32_t *ah, uint64_t a, uint32_t h, uint32_t w, uint32_t sl) {
+ * sl the slot is noted as the h of a swap is, and inv is the store's inverse: its cells get the slot's notes.
+ * key, kinv: the access's place in a tape region (cq_keep_access, 0: none) and whether it runs inverted. */
+static void bus_op(int op, int inv, int ctl, uint32_t c, uint32_t m, const uint32_t *ah, uint64_t a, uint32_t h, uint32_t w, uint32_t sl, uint64_t key, int kinv) {
     if (!bus || m != bus) die("bus: not the bus handle", m);
     cq_bit *hb = rail(h, w);
     const cq_bit *cb = ctl ? rail(c, 1) : NULL;
@@ -206,9 +207,10 @@ static void bus_op(int op, int inv, int ctl, uint32_t c, uint32_t m, const uint3
     }
     if (ah) {
         const cq_bit *ab = rail(*ah, 64);
+        const cq_note *nt = key ? cq_keep_note(key, kinv, (int32_t)*ah) : NULL;
         a = 0;
         for (int i = 0; i < 64; i++) {
-            if (cq_bit_is_q(ab[i])) { cq_qram_access(op, cb, *ah, h, w, sl, inv); return; }
+            if (cq_bit_is_q(ab[i])) { cq_qram_access(op, cb, *ah, h, w, sl, inv, nt); return; }
             a |= (uint64_t)ab[i].kind << i;
         }
     }
@@ -248,10 +250,10 @@ void cq_cells(const uint32_t *h, uint32_t ro, uint32_t rw, int in) {
                     && (b - a < s || a - b < (cq_rail_width((int32_t)h[j]) + 7) / 8))
                     die("two cell handles of one call overlap and one is its target (BACKEND_ABI §1.10, Cell handle: Never), handle", h[i]);
             cq_cell_bind((int32_t)h[i], 1);
-            bus_op(rw >> i & 1 ? SWAP : BIND, 0, 0, 0, bus, NULL, a, h[i], w, 0);
+            bus_op(rw >> i & 1 ? SWAP : BIND, 0, 0, 0, bus, NULL, a, h[i], w, 0, 0, 0);
             continue;
         }
-        if (rw >> i & 1) bus_op(SWAP, 0, 0, 0, bus, NULL, a, h[i], w, 0);
+        if (rw >> i & 1) bus_op(SWAP, 0, 0, 0, bus, NULL, a, h[i], w, 0, 0, 0);
         else {
             cq_bit c[8 * MAX_CELLS];
             const cq_bit *x = cq_rail_bits((int32_t)h[i]);
@@ -280,15 +282,15 @@ void cq_bus_store_at(const cq_bit *c, uint64_t a, cq_bit *v, uint32_t w, cq_bit 
 /* cq_invert (cq_rt.h): a load or swap is its own inverse and is recorded; a store is a flush
  * point, performed at its call, unless a tape region is open (src/keep.c): then it takes its slot from the
  * tape at the call and is recorded, its inverse the reversed gates on that slot.
- * h[]: c, m, addr rail, h, slot; n[]: op, ctl, width, _hl; v[0]: addr. */
+ * h[]: c, m, addr rail, h, slot; n[]: op, ctl, width, _hl; v[0]: addr; v[1]: cq_keep_access. */
 static void bus_k(const cq_call *k, int inv) {
-    bus_op((int)k->n[0], inv && k->h[4], (int)k->n[1], k->h[0], k->h[1], k->n[3] ? NULL : &k->h[2], k->v[0], k->h[3], k->n[2], k->h[4]);
+    bus_op((int)k->n[0], inv && k->h[4], (int)k->n[1], k->h[0], k->h[1], k->n[3] ? NULL : &k->h[2], k->v[0], k->h[3], k->n[2], k->h[4], k->v[1], inv);
 }
 static void bus_do(int op, int ctl, uint32_t c, uint32_t m, const uint32_t *ah, uint64_t a, uint32_t h, uint32_t w) {
     const uint32_t hs[4] = { c, m, ah ? *ah : 0, h };
-    if (op == STORE && !cq_keep_open()) { cq_inv_flush(); cq_op_begin("store", 0, hs, 4); bus_op(op, 0, ctl, c, m, ah, a, h, w, 0); cq_op_end(); return; }
+    if (op == STORE && !cq_keep_open()) { cq_inv_flush(); cq_op_begin("store", 0, hs, 4); bus_op(op, 0, ctl, c, m, ah, a, h, w, 0, 0, 0); cq_op_end(); return; }
     uint32_t sl = op == STORE ? (uint32_t)cq_keep_take(8 * ((w + 7) / 8)) : 0;
-    cq_call_do(&(cq_call){ .run = bus_k, .name = op == LOAD ? "load" : op == STORE ? "store" : "swap", .h = { c, m, ah ? *ah : 0, h, sl }, .n = { (uint32_t)op, (uint32_t)ctl, w, !ah }, .v = { a } });
+    cq_call_do(&(cq_call){ .run = bus_k, .name = op == LOAD ? "load" : op == STORE ? "store" : "swap", .h = { c, m, ah ? *ah : 0, h, sl }, .n = { (uint32_t)op, (uint32_t)ctl, w, !ah }, .v = { a, ah ? cq_keep_access() : 0 } });
 }
 
 static uint32_t load(int ctl, uint32_t c, uint32_t m, const uint32_t *ah, uint64_t a, uint32_t w) {

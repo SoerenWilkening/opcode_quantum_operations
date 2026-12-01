@@ -105,6 +105,7 @@ int      cq_rail_zero(int32_t h);                     /* every bit classical 0 *
 void     cq_rail_keep(int32_t h);                     /* h is a tape rail from now on: never freed (src/keep.c) */
 int      cq_rail_kept(int32_t h);
 int      cq_keep_open(void);                          /* a tape region is open (src/keep.c) */
+uint64_t cq_keep_access(void);                        /* the open region's next address-rail access (src/keep.c), 0: no region */
 int32_t  cq_keep_take(uint32_t w);                    /* cqrt_keep_<W>: the open tape's rail at the cursor, w bits */
 void   **cq_rail_note(int32_t h);                     /* the note's storage in the rail slot (src/rails.c) */
 uint64_t cq_gate_stamp(void);                         /* gates emitted so far (src/emit.c) */

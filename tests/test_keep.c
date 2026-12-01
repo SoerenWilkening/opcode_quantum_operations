@@ -121,6 +121,43 @@ static void copy_store(int k) {
     tape_zero(id, 2, 8);
 }
 
+/* 7. A pointer cell the region reads and then overwrites (do_move: st = &newSt). R(c): r = the pointer (a
+ * tape rail; the load under c, or plain), t = the byte it points to, a store through r, the pointer cell
+ * repointed to B, r ^= the pointer cell. The inverse run rebuilds r by XOR, which no note follows: its
+ * accesses through r take the bound the forward run saved, A, not the memory. between: the cell is
+ * repointed to C under !c before the inverse run, so with c off r is outside that bound when the
+ * controlled accesses run: they must be the identity. */
+static _Alignas(64) uint8_t oA[64], oB[64], oC[64], oP[8];
+static void repoint_region(uint32_t c, int plain, uint32_t v, uint32_t vb, uint32_t *tr) {
+    uint64_t P = (uint64_t)(uintptr_t)oP;
+    uint32_t r = tr[0] = (uint32_t)cqrt_keep_i64();
+    if (plain) cqrt_qram_load_i64_hl_unc(r, M, P); else cqrt_qram_load_i64_hl_controlled_unc(r, c, M, P);
+    uint32_t t = tr[1] = (uint32_t)cqrt_keep_i8();
+    cqrt_qram_load_i8_controlled_unc(t, c, M, r);
+    cqrt_qram_store_i8_controlled(c, M, r, v);
+    cqrt_qram_store_i64_hl_controlled(c, M, P, vb);
+    if (plain) cqrt_qram_load_i64_hl_unc(r, M, P); else cqrt_qram_load_i64_hl_controlled_unc(r, c, M, P);
+}
+static void repoint(int cv, int plain, int between) {
+    uint64_t P = (uint64_t)(uintptr_t)oP, A = (uint64_t)(uintptr_t)oA + 21, B = (uint64_t)(uintptr_t)oB + 42, C = (uint64_t)(uintptr_t)oC + 7;   /* low bits differ: the memory bound spans the objects */
+    for (int i = 0; i < 64; i++) { oA[i] = (uint8_t)(i + 1); oB[i] = (uint8_t)(0x80 + i); oC[i] = (uint8_t)(0x40 + i); }
+    uint32_t c = rail((uint64_t)cv, 1, 0, 1), nc = rail((uint64_t)!cv, 1, 0, 1), v = rail(0xa5, 8, 0, 0);
+    uint32_t vb = rail(B, 64, 0, 0), vc = rail(C, 64, 0, 0), tr[2];
+    cqrt_qram_store_i64_hl(M, P, rail(A, 64, 0, 0));   /* outside a region: a fresh slot */
+    id++;
+    cqrt_keep_begin(id); repoint_region(c, plain, v, vb, tr); cqrt_keep_end();
+    assert(mem(P, 8) == (cv ? B : A) && mem(A, 1) == (cv ? 0xa5 : 22) && peek(tr[1]) == (cv ? 22 : 0));
+    if (between) cqrt_qram_store_i64_hl_controlled(nc, M, P, vc);
+    cq_qram_leaves = 0;
+    cqrt_invert_begin(); cqrt_keep_begin(id); repoint_region(c, plain, v, vb, tr); cqrt_keep_end(); cqrt_invert_end();
+    assert(cq_qram_leaves && cq_qram_leaves <= sizeof oA);   /* the forward run's bound, not the memory */
+    assert(mem(P, 8) == (cv || !between ? A : C) && mem(A, 1) == 22 && mem(B, 1) == 0x80 + 42 && mem(C, 1) == 0x47);
+    assert(peek(tr[0]) == 0 && peek(tr[1]) == 0);
+    cqrt_keep_begin(id);   /* r, t, then the two slots */
+    assert(cqrt_keep_i64() == (int32_t)tr[0] && cqrt_keep_i8() == (int32_t)tr[1] && peek((uint32_t)cqrt_keep_i8()) == 0 && peek((uint32_t)cqrt_keep_i64()) == 0);
+    cqrt_keep_end();
+}
+
 /* Every width: a fresh |0> rail of that width, the same one on the next run. */
 #define K_(n, bits, ...) { #n, bits, cqrt_keep_##n },
 static const struct { const char *name; uint32_t bits; int32_t (*keep)(void); } K[] = { CQ_WIDTHS(K_) CQ_FP_WIDTHS(K_) };
@@ -194,6 +231,10 @@ static void store_width(void) {   /* a store's slot is a take like any other */
     first_run(); cqrt_keep_begin(1);
     cqrt_qram_store_i16_hl(M, (uint64_t)(uintptr_t)buf, rail(1, 16, 0, 0));
 }
+static void inverse_only(void) {   /* an access through an address rail has no resolution before a forward run */
+    uint32_t r = rail((uint64_t)(uintptr_t)buf, 64, 0, 2);
+    cqrt_invert_begin(); cqrt_keep_begin(1); cqrt_qram_load_i8_unc((uint32_t)cqrt_keep_i8(), M, r); cqrt_keep_end(); cqrt_invert_end();
+}
 static int aborts(void (*f)(void)) {
     fflush(NULL);
     pid_t p = fork();
@@ -213,16 +254,22 @@ int main(void) {
         for (int k = 0; k < CTLS; k++)
             for (uint32_t w = 8; w <= 64; w += 56) {
                 once(form, k, w, 0);
-                once(form, k, w, 1);
+                if (!form) once(form, k, w, 1);   /* through an address rail: an abort, inverse_only below */
                 three(form, k, w);
             }
     printf("a store in a tape region, _hl, address rail and quantum address, i8 and i64, every control: forward then "
            "inverse, inverse first, three stores to one cell: the cell restored, every slot |0>: ok\n");
     for (int k = 0; k < CTLS; k++) copy_store(k);
     printf("a load into a tape rail, a store, the load again, then the inverse region: every tape rail |0>: ok\n");
+    for (int i = 0; i < 4; i++) cqrt_qram_object((int64_t)(uintptr_t)(i == 0 ? oA : i == 1 ? oB : i == 2 ? oC : oP), i < 3 ? 64 : 8);
+    for (int cv = 0; cv < 2; cv++)
+        for (int plain = 0; plain < 2; plain++)
+            for (int between = 0; between < 2; between++) repoint(cv, plain, between);
+    printf("a pointer cell read then overwritten in the region: the inverse run's accesses take the forward run's bound, "
+           "the identity with the control off and the cell repointed under !c in between, every tape rail |0>: ok\n");
     unchanged();
     assert(aborts(bad_width) && aborts(short_run) && aborts(long_run) && aborts(take_closed) && aborts(end_closed));
-    assert(aborts(free_kept) && aborts(store_width));
+    assert(aborts(free_kept) && aborts(store_width) && aborts(inverse_only));
     assert(!aborts(first_run));
     printf("another width, a short or long later run, a take or end with no region open, cqrt_free of a tape rail: abort: ok\n");
     return 0;
