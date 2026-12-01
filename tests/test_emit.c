@@ -259,9 +259,37 @@ int main(void) {
             assert(cq_and(&a[3], &b[3], &w) == 1 && w.q == 3 * S + 2 && cq_replay_gates_of(CQ_G_AND) == 3);
             cq_and_undo(&a[3], &b[3], &w);
             assert(w.kind == CQ_BIT_ZERO && w.q == 3);           /* classical again, and it remembers its block */
+            {   /* a full block spills into the blocks above, not a chunk away; a spilled qubit is block 0's again when freed */
+                cq_bit x[2 * S];
+                for (uint32_t i = 0; i < 2 * S; i++) { x[i] = cq_bit_const(0); cq_get_qubit(&x[i]); assert(x[i].q < 6 * S); }
+                assert(x[S - 3].q == S - 1 && x[S - 2].q == S + 6);   /* block 0 held a[0], b[0]; block 1 a[1], b[1], t, u and two freed work bits */
+                uint32_t m = cq_pool_minted(), top = x[2 * S - 1].q;
+                for (uint32_t i = 0; i < 2 * S; i++) { cq_reset_bit(&x[i]); assert(x[i].kind == CQ_BIT_ZERO && x[i].q == 0); }
+                cq_get_qubit(&x[0]);
+                assert(x[0].q == top && cq_pool_minted() == m);
+                cq_reset_bit(&x[0]);
+            }
             cq_measure_bit(&t); cq_measure_bit(&u);
             cq_rail_free(ha); cq_rail_free(hb);
             assert(cq_pool_live() == 0);
+            {   /* Toffolis on disjoint bits get work bits of their own while the block has an index left, and overlap */
+                cq_bit c[6], d[3];
+                cq_rank_set(CQ_RANK_QEC);                       /* an empty pool */
+                cq_replay_reset();
+                for (int i = 0; i < 6; i++) { c[i] = cq_bit_const(0); cq_get_qubit(&c[i]); }
+                cq_ccx(&c[0], &c[1], &c[2]);                    /* AND, CX, AND uncompute: depth 3, work bit 6 */
+                cq_ccx(&c[3], &c[4], &c[5]);                    /* beside it on work bit 7, not after it on 6 */
+                assert(cq_replay_depth() == 3 && cq_replay_max_index() == 7 && cq_pool_minted() == 8);
+                cq_ccx(&c[0], &c[1], &c[5]);                    /* after both: a freed work bit will do */
+                assert(cq_replay_depth() == 6 && cq_pool_minted() == 8);
+                for (int i = 0; i < 3; i++) { d[i] = cq_bit_const(0); cq_get_qubit(&d[i]); }   /* no control: the freed 7 and 6, then a spill */
+                assert(d[0].q == 7 && d[1].q == 6 && d[2].q == S && cq_pool_minted() == 9);
+                cq_reset_bit(&c[5]);
+                cq_ccx(&d[0], &d[1], &d[2]);                    /* block 0 is full: it waits for the freed bit, no spill */
+                assert(cq_pool_minted() == 9);
+                for (int i = 0; i < 5; i++) cq_reset_bit(&c[i]);
+                for (int i = 0; i < 3; i++) cq_reset_bit(&d[i]);
+            }
             cq_rank_set(CQ_RANK_DEPTH);
             assert(cq_pool_take() == 0);                        /* dense again */
             cq_pool_give(0);

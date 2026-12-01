@@ -179,8 +179,10 @@ adder, 2(W - 1), for add and sub). Nothing else is measured under this ranking: 
 other adder-based operations take their `ripple_and` form and multiply, bit counting and the angle
 ladder use it through the shipped adder, all derived from add's result. Every Toffoli is a temporary AND (on its own fresh target, or on a
 work bit followed by one CNOT), and qubit indices are bit-sliced: bit i of every value and the work
-bits used there get neighbouring indices (`CQ_SLICE_LANES` of them per bit position, default 8), so
-operations on different bit positions can overlap. The indices are then no longer dense:
+bits used there get neighbouring indices (`CQ_SLICE_LANES` of them per bit position, default 8; a
+position that needs more takes the nearest unused indices above), so
+operations on different bit positions can overlap. Operations on different values overlap too while
+their bit positions have indices left: a work bit is reused only where that makes nothing wait. The indices are then no longer dense:
 `QEC_LOGICAL_QUBITS` must exceed the highest index used, not the `qubits` count.
 
 Measured with a local example, an addition on a superposition (88 logical gates, 29 qubits; `examples/` is
