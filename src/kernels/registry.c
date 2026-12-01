@@ -53,10 +53,11 @@ CQ_ARITH_OPS(ARITH_CANDS_)
 
 /* Bitwise and shifts (src/kernels/bitwise.c, shift.c). */
 #define BITWISE_SRC(f) "BACKEND_ABI §2.3 Impl.: " f " per bit straight onto o, no ancilla; a literal is a classical rail the emitter folds"
-static const cq_kernel and_[] = { { "ccx", cq_k_and, NULL, BITWISE_SRC("CCX(a_i, b_i, o_i)") ", depth 1" } };
+#define CLEAR_SRC ". The template's _unc called directly (o holds the result): the AND onto o_i undone by and__adj, no T state"
+static const cq_kernel and_[] = { { "ccx", cq_k_and, NULL, BITWISE_SRC("CCX(a_i, b_i, o_i)") ", depth 1" CLEAR_SRC } };
 static const cq_kernel or_[] = { { "cx_cx_ccx", cq_k_or, NULL, BITWISE_SRC("CX(a_i), CX(b_i), CCX(a_i, b_i) onto o_i") ", depth 3: "
     "o_i takes three terms. The De Morgan form (X a, X b, CCX, X back, X o_i) is also depth 3 with more gates and "
-    "breaks when a and b are one rail, so it is not registered" } };
+    "breaks when a and b are one rail, so it is not registered" CLEAR_SRC ", after the two CX" } };
 static const cq_kernel xor_[] = { { "cx_cx", cq_k_xor, NULL, BITWISE_SRC("CX(a_i), CX(b_i) onto o_i") ", depth 2: o_i takes two terms" } };
 #define SHIFT_SRC "Ours: one funnel shift of the 2W-bit hi:lo (shl, lshr, ashr as funnels with zero or sign-copy halves); " \
     "r = k mod W (low bits of k at a power-of-two W, else k_j wired to the residues 2^j mod W, a Wallace tree of full adders, " \
@@ -162,11 +163,16 @@ CQ_ICMP_EQ_PREDS(CMP_CANDS_EQ_)
 CQ_ICMP_ORD_PREDS(CMP_CANDS_ORD_)
 #define SEL_SRC "BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); "
 #define SEL_FAN "; c first copied to W bits by the CX doubling fan-out (cf. Moore & Nilsson, arXiv:quant-ph/9808027), undone after"
+#define SEL_CLEAR CLEAR_SRC ", after CX(a2)"
+#define SEL_CLEAR_CCX2 SEL_CLEAR ", where an arm bit is classical (one CCX term is left); with two quantum arms the forward " \
+    "gates again, or under CQ_RANK=qec by d = a1 ^ a2 as diff"
 static const cq_kernel select_[] = {
-    { "ccx2", cq_k_select_ccx2, NULL, SEL_SRC "per bit CX(a2), CCX(c, a1), CCX(c, a2) onto o, no ancilla; c drives all 2W CCX" },
-    { "ccx2_fanout", cq_k_select_ccx2_fanout, NULL, SEL_SRC "as ccx2" SEL_FAN },
-    { "diff", cq_k_select_diff, NULL, SEL_SRC "d = a1 ^ a2 in scratch, per bit CX(a2), CCX(c, d) onto o; c drives all W CCX" },
-    { "diff_fanout", cq_k_select_diff_fanout, NULL, SEL_SRC "as diff" SEL_FAN },
+    { "ccx2", cq_k_select_ccx2, NULL, SEL_SRC "per bit CX(a2), CCX(c, a1), CCX(c, a2) onto o, no ancilla; c drives all 2W CCX"
+      SEL_CLEAR_CCX2 },
+    { "ccx2_fanout", cq_k_select_ccx2_fanout, NULL, SEL_SRC "as ccx2" SEL_FAN SEL_CLEAR_CCX2 },
+    { "diff", cq_k_select_diff, NULL, SEL_SRC "d = a1 ^ a2 in scratch, per bit CX(a2), CCX(c, d) onto o; c drives all W CCX"
+      SEL_CLEAR },
+    { "diff_fanout", cq_k_select_diff_fanout, NULL, SEL_SRC "as diff" SEL_FAN SEL_CLEAR },
 };
 #define MINMAX_SRC "BACKEND_ABI §2.7 Impl. (compare + select): f = [a < b] on the tape by the "
 #define MINMAX_SEL " compare candidate of icmp, o ^= the select (diff) of a and b under f"
@@ -263,6 +269,10 @@ const cq_kernel_op cq_kernel_ops[CQ_KOP_COUNT] = {
 #define CQ_KW_BITS_(name, bits) bits,
 const uint32_t cq_kernel_widths[CQ_NWIDTHS] = { CQ_WIDTHS(CQ_KW_BITS_) };
 const uint32_t cq_kernel_nwidths = CQ_NWIDTHS;
+
+cq_kernel_fn cq_kernel_clear(int op) {
+    return op == CQ_KOP_AND ? cq_k_and_clear : op == CQ_KOP_OR ? cq_k_or_clear : op == CQ_KOP_SELECT ? cq_k_select_clear : NULL;
+}
 
 const cq_kernel *cq_kernel_pick(int op, uint32_t w) {
     int i = 0;

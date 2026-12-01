@@ -6,10 +6,10 @@
 #include "kernels.h"
 
 /* A gate onto the target: recorded on t (a tape bit) or plain (o, kept after the undo). */
-static void gx(cq_tape *t, int rec, cq_bit *q) { if (rec) cq_tape_x(t, q); else cq_x(q); }
-static void gcx(cq_tape *t, int rec, const cq_bit *c, cq_bit *q) { if (rec) cq_tape_cx(t, c, q); else cq_cx(c, q); }
-static void gccx(cq_tape *t, int rec, const cq_bit *a, const cq_bit *b, cq_bit *q) {
-    if (rec) cq_tape_ccx(t, a, b, q); else cq_ccx(a, b, q);
+static void gx(cq_tape *t, int rec, cq_bit *q) { if (rec == 1) cq_tape_x(t, q); else cq_x(q); }
+static void gcx(cq_tape *t, int rec, const cq_bit *c, cq_bit *q) { if (rec == 1) cq_tape_cx(t, c, q); else cq_cx(c, q); }
+static void gccx(cq_tape *t, int rec, const cq_bit *a, const cq_bit *b, cq_bit *q) {   /* rec = 2: cq_select's clear */
+    if (rec == 1) cq_tape_ccx(t, a, b, q); else if (rec == 2) cq_and_clear(a, b, q); else cq_ccx(a, b, q);
 }
 
 static void *ptrs(uint32_t n) {
@@ -108,6 +108,7 @@ void cq_cmp(int kind, cq_tape *t, int pred, const cq_bit *a, const cq_bit *b, ui
  * emitted bit by bit, x[i] and x[i+s] chain consecutive positions. */
 void cq_select(int kind, cq_tape *t, const cq_bit *c, const cq_bit *a1, const cq_bit *a2, cq_bit *o, uint32_t n, int rec) {
     int fan = kind == CQ_SEL_CCX2_FANOUT || kind == CQ_SEL_DIFF_FANOUT, diff = kind >= CQ_SEL_DIFF;
+    for (uint32_t i = 0; rec == 2 && cq_rank == CQ_RANK_QEC && !diff && i < n; i++) diff = cq_bit_is_q(a1[i]) && cq_bit_is_q(a2[i]);
     const cq_bit *F = fan && n > 1 ? cq_tape_fanout(t, c, n - 1) : NULL;
     cq_bit *d = diff ? cq_tape_bits(t, n) : NULL;
 #define CI_ (F && i ? &F[i - 1] : c)
@@ -115,8 +116,15 @@ void cq_select(int kind, cq_tape *t, const cq_bit *c, const cq_bit *a1, const cq
     for (uint32_t i = 0; diff && i < n; i++) cq_tape_cx(t, &a2[i], &d[i]);
     for (uint32_t i = 0; i < n; i++) gcx(t, rec, &a2[i], &o[i]);
     for (uint32_t i = 0; diff && i < n; i++) gccx(t, rec, CI_, &d[i], &o[i]);
-    for (uint32_t i = 0; !diff && i < n; i++) gccx(t, rec, CI_, &a1[i], &o[i]);
-    for (uint32_t i = 0; !diff && i < n; i++) gccx(t, rec, CI_, &a2[i], &o[i]);
+    for (uint32_t i = 0; !diff && rec != 2 && i < n; i++) gccx(t, rec, CI_, &a1[i], &o[i]);
+    for (uint32_t i = 0; !diff && rec != 2 && i < n; i++) gccx(t, rec, CI_, &a2[i], &o[i]);
+    /* The clear without d: the term of a classical arm folds to CX(c) or nothing and goes first, the other arm's
+     * AND is then all the bit holds. Two quantum arms: neither term alone is the bit, both CCX again. */
+#define A2Q_ cq_bit_is_q(a2[i])
+    for (uint32_t i = 0; !diff && rec == 2 && i < n; i++) cq_ccx(CI_, A2Q_ ? &a1[i] : &a2[i], &o[i]);
+    for (uint32_t i = 0; !diff && rec == 2 && i < n; i++)
+        (A2Q_ && cq_bit_is_q(a1[i]) ? cq_ccx : cq_and_clear)(CI_, A2Q_ ? &a2[i] : &a1[i], &o[i]);
+#undef A2Q_
 #undef CI_
 }
 
@@ -147,11 +155,12 @@ CQ_ICMP_EQ_PREDS(ICMP_EQ_K_)
 CQ_ICMP_ORD_PREDS(ICMP_ORD_K_)
 
 /* args[0] is the i1 condition. */
-static void sel(int kind, int32_t o, const int32_t *args, uint32_t w) {
+static void sel(int kind, int32_t o, const int32_t *args, uint32_t w) {   /* kind + 4: its clear */
     cq_tape t = { 0 };
-    cq_select(kind, &t, cq_rail_bits(args[0]), cq_rail_bits(args[1]), cq_rail_bits(args[2]), cq_rail_bits(o), w, 0);
+    cq_select(kind & 3, &t, cq_rail_bits(args[0]), cq_rail_bits(args[1]), cq_rail_bits(args[2]), cq_rail_bits(o), w, kind & 4 ? 2 : 0);
     cq_tape_undo(&t);
 }
+void cq_k_select_clear(int32_t o, const int32_t *a, uint32_t w) { sel(cq_select_kind(w) + 4, o, a, w); }
 void cq_k_select_ccx2(int32_t o, const int32_t *a, uint32_t w) { sel(CQ_SEL_CCX2, o, a, w); }
 void cq_k_select_ccx2_fanout(int32_t o, const int32_t *a, uint32_t w) { sel(CQ_SEL_CCX2_FANOUT, o, a, w); }
 void cq_k_select_diff(int32_t o, const int32_t *a, uint32_t w) { sel(CQ_SEL_DIFF, o, a, w); }

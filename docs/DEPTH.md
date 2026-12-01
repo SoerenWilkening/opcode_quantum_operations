@@ -768,7 +768,7 @@ o ^= a & b (ABI §2.3).
 
 Sources:
 
-- ccx: BACKEND_ABI §2.3 Impl.: CCX(a_i, b_i, o_i) per bit straight onto o, no ancilla; a literal is a classical rail the emitter folds, depth 1
+- ccx: BACKEND_ABI §2.3 Impl.: CCX(a_i, b_i, o_i) per bit straight onto o, no ancilla; a literal is a classical rail the emitter folds, depth 1. The template's _unc called directly (o holds the result): the AND onto o_i undone by and__adj, no T state
 
 ## or
 
@@ -811,7 +811,7 @@ o ^= a | b (ABI §2.3).
 
 Sources:
 
-- cx_cx_ccx: BACKEND_ABI §2.3 Impl.: CX(a_i), CX(b_i), CCX(a_i, b_i) onto o_i per bit straight onto o, no ancilla; a literal is a classical rail the emitter folds, depth 3: o_i takes three terms. The De Morgan form (X a, X b, CCX, X back, X o_i) is also depth 3 with more gates and breaks when a and b are one rail, so it is not registered
+- cx_cx_ccx: BACKEND_ABI §2.3 Impl.: CX(a_i), CX(b_i), CCX(a_i, b_i) onto o_i per bit straight onto o, no ancilla; a literal is a classical rail the emitter folds, depth 3: o_i takes three terms. The De Morgan form (X a, X b, CCX, X back, X o_i) is also depth 3 with more gates and breaks when a and b are one rail, so it is not registered. The template's _unc called directly (o holds the result): the AND onto o_i undone by and__adj, no T state, after the two CX
 
 ## xor
 
@@ -1770,10 +1770,10 @@ o ^= c ? a1 : a2, c an i1 rail (ABI §2.5).
 
 Sources:
 
-- ccx2: BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); per bit CX(a2), CCX(c, a1), CCX(c, a2) onto o, no ancilla; c drives all 2W CCX
-- ccx2_fanout: BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); as ccx2; c first copied to W bits by the CX doubling fan-out (cf. Moore & Nilsson, arXiv:quant-ph/9808027), undone after
-- diff: BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); d = a1 ^ a2 in scratch, per bit CX(a2), CCX(c, d) onto o; c drives all W CCX
-- diff_fanout: BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); as diff; c first copied to W bits by the CX doubling fan-out (cf. Moore & Nilsson, arXiv:quant-ph/9808027), undone after
+- ccx2: BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); per bit CX(a2), CCX(c, a1), CCX(c, a2) onto o, no ancilla; c drives all 2W CCX. The template's _unc called directly (o holds the result): the AND onto o_i undone by and__adj, no T state, after CX(a2), where an arm bit is classical (one CCX term is left); with two quantum arms the forward gates again, or under CQ_RANK=qec by d = a1 ^ a2 as diff
+- ccx2_fanout: BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); as ccx2; c first copied to W bits by the CX doubling fan-out (cf. Moore & Nilsson, arXiv:quant-ph/9808027), undone after. The template's _unc called directly (o holds the result): the AND onto o_i undone by and__adj, no T state, after CX(a2), where an arm bit is classical (one CCX term is left); with two quantum arms the forward gates again, or under CQ_RANK=qec by d = a1 ^ a2 as diff
+- diff: BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); d = a1 ^ a2 in scratch, per bit CX(a2), CCX(c, d) onto o; c drives all W CCX. The template's _unc called directly (o holds the result): the AND onto o_i undone by and__adj, no T state, after CX(a2)
+- diff_fanout: BACKEND_ABI §2.5 Impl. (BJ lower_mux!, not read): o ^= a2 ^ c (a1 ^ a2); as diff; c first copied to W bits by the CX doubling fan-out (cf. Moore & Nilsson, arXiv:quant-ph/9808027), undone after. The template's _unc called directly (o holds the result): the AND onto o_i undone by and__adj, no T state, after CX(a2)
 
 ## smax
 

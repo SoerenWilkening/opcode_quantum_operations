@@ -103,6 +103,9 @@ Not ours:
 
 - Templates are `o ^= f(args)`, operands unchanged, ancillae back to |0⟩: compute into
   scratch, CX into the result, run the computation backwards.
+- One exception: the `_unc` of `and`, `or` and `select`, called with o holding f(args) (the ABI's
+  precondition), undoes the AND on each result qubit by `and__adj`, which takes no T state. It
+  is not `o ^= f` on any other o (`docs/ABI_SYMBOLS.md`, Integer templates).
 - **Depth first.** For every integer operation and every width, the construction with the
   least circuit depth is the one shipped. Qubit count and gate count are secondary. The
   choice is per width: a ripple circuit that is shallower at a small width wins there, a

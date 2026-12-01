@@ -23,6 +23,7 @@
 static const hx_val zero;
 static hx_val ref_zero(const hx_val *a, uint32_t w) { (void)a; (void)w; return zero; }
 static hx_val ref_a0(const hx_val *a, uint32_t w) { (void)w; return a[0]; }
+static hx_val ref_and(const hx_val *a, uint32_t w) { (void)w; return hx_and(a[0], a[1]); }
 
 /* A literal of width bits from a sample value. */
 #define LN(bits, v) (CQRT_UINT(bits))hx_u128(v)
@@ -43,7 +44,13 @@ FAM(copy_##n, cqrt_copy_##n(a[0], o)) \
 FAM(copyc_##n, cqrt_copy_##n##_controlled(a[0], a[1], o)) \
 FAM(xorc_##n, cqrt_xorc_##n(o, L(bits, hx_sample[0]))) \
 FAM(xorcc_##n, cqrt_xorc_##n##_controlled(a[0], o, L(bits, hx_sample[1]))) \
-FAM(and_##n, cq_template_and_##n##_unc(o, a[0], a[1])) \
+/* and: its _unc clears by and__adj and needs o = a & b (ABI §2), so it is no X for FAM. Forward, copy, _unc \
+ * with all three in a region, and with only the _unc in one (replayed inverted it is o ^= f): each o ^= a & b. */ \
+static void and_##n##_in(int32_t o, const int32_t *a, uint32_t w) { (void)w; B; uint32_t t = cq_template_and_##n(a[0], a[1]); \
+    cqrt_copy_##n(t, o); cq_template_and_##n##_unc(t, a[0], a[1]); cqrt_free(t); E; } \
+static void and_##n##_out(int32_t o, const int32_t *a, uint32_t w) { (void)w; uint32_t t = cq_template_and_##n(a[0], a[1]); \
+    cqrt_copy_##n(t, o); B; cq_template_and_##n##_unc(t, a[0], a[1]); E; \
+    assert(hx_eq(hx_from_rail((int32_t)t), zero)); cqrt_free(t); } \
 FAM(andhl_##n, cq_template_and_##n##_hl_unc(o, a[0], L(bits, hx_sample[1]))) \
 FAM(add_##n, cq_template_add_##n##_unc(o, a[0], a[1])) \
 FAM(sublh_##n, cq_template_sub_##n##_lh_unc(o, L(bits, hx_sample[0]), a[1])) \
@@ -70,7 +77,7 @@ static void check_##n(void) { \
         { { "copy_controlled " #n, 2, 0, copyc_##n##_fi, copyc_##n##_if, ref_zero }, 1 }, \
         { { "xorc " #n, 1, 0, xorc_##n##_fi, xorc_##n##_if, ref_zero }, 0 }, \
         { { "xorc_controlled " #n, 2, 0, xorcc_##n##_fi, xorcc_##n##_if, ref_zero }, 1 }, \
-        { { "and " #n, 2, 0, and_##n##_fi, and_##n##_if, ref_zero }, 0 }, \
+        { { "and " #n, 2, 0, and_##n##_in, and_##n##_out, ref_and }, 0 }, \
         { { "and_hl " #n, 2, 0, andhl_##n##_fi, andhl_##n##_if, ref_zero }, 0 }, \
         { { "add " #n, 2, 0, add_##n##_fi, add_##n##_if, ref_zero }, 0 }, \
         { { "sub_lh " #n, 2, 0, sublh_##n##_fi, sublh_##n##_if, ref_zero }, 0 }, \

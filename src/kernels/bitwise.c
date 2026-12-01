@@ -23,6 +23,26 @@ void cq_k_or(int32_t o, const int32_t *args, uint32_t w) {
     }
 }
 
+void cq_and_clear(const cq_bit *a, const cq_bit *b, cq_bit *o) {
+    if (cq_bit_is_q(*a) && cq_bit_is_q(*b) && cq_bit_is_q(*o) && a->q != b->q) cq_and_undo(a, b, o);
+    else cq_ccx(a, b, o);
+}
+
+/* The clears (kernels.h, cq_kernel_clear): o holds f(args). and: each bit is the AND. or: after the two CX. */
+void cq_k_and_clear(int32_t o, const int32_t *args, uint32_t w) {
+    cq_bit *ob = cq_rail_bits(o), *a = cq_rail_bits(args[0]), *b = cq_rail_bits(args[1]);
+    for (uint32_t i = 0; i < w; i++) cq_and_clear(&a[i], &b[i], &ob[i]);
+}
+void cq_k_or_clear(int32_t o, const int32_t *args, uint32_t w) {
+    cq_bit *ob = cq_rail_bits(o), *a = cq_rail_bits(args[0]), *b = cq_rail_bits(args[1]);
+    for (uint32_t i = 0; i < w; i++) {
+        if (a[i].kind == CQ_BIT_ONE || b[i].kind == CQ_BIT_ONE) { cq_x(&ob[i]); continue; }
+        cq_cx(&a[i], &ob[i]);
+        cq_cx(&b[i], &ob[i]);
+        cq_and_clear(&a[i], &b[i], &ob[i]);
+    }
+}
+
 /* Depth 2: two CX per bit. */
 void cq_k_xor(int32_t o, const int32_t *args, uint32_t w) {
     cq_bit *ob = cq_rail_bits(o), *a = cq_rail_bits(args[0]), *b = cq_rail_bits(args[1]);

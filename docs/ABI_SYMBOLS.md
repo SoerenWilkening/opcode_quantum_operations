@@ -203,6 +203,16 @@ The ABI defines this family by a rule, not a list.
   list and the same literals." ABI:699: "The backend provides `_unc` for **every** forward
   template." So every row below has a `_unc`, and the `_unc` C signature is
   `void cq_template_X_unc(uint32_t o, <forward args>)`.
+- `_unc` of `and`, `or` and `select` (every width, every shape) is not the forward's gate list.
+  Called directly it relies on the `_unc` row's precondition in the ABI's §2 naming table ("every
+  handle in `args` holds its forward value and o holds f(args)"): each result bit is one AND of two
+  qubits beside CX terms, so after those CX the AND is undone on o itself by `and__adj`, which takes
+  no T state, and o is a classical 0 again. On an o that holds anything else this is wrong (the
+  replay backend aborts). Where an operand or o is classical the fold is the XOR map as before, and
+  so is every `_unc` and forward template that `cq_invert` replays inverted (ABI §1.13), and the
+  `_unc` of every other template. Against the ABI text: §0 "`_unc` is the gate list of its forward
+  form (the same XOR map)" and the gate-set rule (X, CX, CCX) do not name this; the naming table's
+  "implementations may share it" allows it. The ABI should say that `_unc` may use its precondition.
 - `_controlled`: none. ABI:198 "`_controlled` exists for core gates only, never for a template";
   ABI:705. The "controlled arithmetic grid" is retired (ABI:137, CR:70).
 - Shapes, ABI:701 (= CR:127-134): "One letter per **data** operand in signature order: `h`/`q` is
