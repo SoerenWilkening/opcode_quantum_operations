@@ -27,43 +27,51 @@ static void soon(uint32_t q) {
 void cq_soon(const cq_bit *b) { if (b && cq_bit_is_q(*b)) soon(b->q); }
 
 /* ---- Bit-sliced indices, cq_rank = CQ_RANK_QEC only (libqec_qir.a puts index q at position 2q of one row,
- * and a temporary AND occupies the stretch between its qubits). Bit position p owns the indices
- * [p S, (p + 1) S) of every chunk of P S indices, S = CQ_SLICE_LANES, P = CQ_RAIL_MAX_WIDTH: the blocks of
- * positions p and p + 1 are neighbours, and lane l of p is index (l / S) P S + p S + l % S. A bit takes its
- * qubit in the block of the control that forces it (two controls: the block midway), else in the block of
- * its place in its rail, which a classical bit keeps in its unused q field.
- * shortcut: past S live qubits a block spills into the next chunk, P S indices away; raise CQ_SLICE_LANES
- * for kernels with more work bits per position. A rail bit rewritten by cq_bit_const forgets its place (block 0). */
+ * and a temporary AND occupies the stretch between its qubits). Block p owns the S = CQ_SLICE_LANES indices
+ * [p S, (p + 1) S), and the blocks of p and p + 1 are neighbours. A bit takes its qubit in the block of the
+ * control that forces it (two controls: the block midway), else in the block of its place in its rail, which a
+ * classical bit keeps in its unused q field. A block whose S indices are all minted spills into the nearest
+ * block above with one left, so holes stay only below the last block a rail bit asked for (i1 values all ask
+ * for block 0: fixed chunks per block spread 1591 qubits over 185607 indices). A spilled qubit still counts
+ * as its home block's, the one asked for: freed, it serves that block again, and a bit it controls asks for
+ * that block. A rail bit rewritten by cq_bit_const forgets its place (block 0). */
 #ifndef CQ_SLICE_LANES
 #define CQ_SLICE_LANES 8
 #endif
 #ifndef CQ_RANK
 #define CQ_RANK CQ_RANK_DEPTH
 #endif
-enum { S = CQ_SLICE_LANES, P = CQ_RAIL_MAX_WIDTH };
+enum { S = CQ_SLICE_LANES };
 int cq_rank = CQ_RANK;
-static uint32_t *nxt, cap_nxt, head[P], lanes[P];   /* per block: free list (index + 1, 0: empty) threaded through nxt, lanes minted */
-static uint32_t block(uint32_t q) { return q / S % P; }
+/* Per index: home, and nxt, the free list of its home block (index + 1, 0: empty). Per block, nb of them: the
+ * list's head, the lanes minted, and up, a block above with every block in between full (union-find). */
+static uint32_t *nxt, *home, *head, *lanes, *up, nb;
+static uint32_t block(uint32_t q) { return cq_rank == CQ_RANK_QEC ? home[q] : 0; }   /* the dense pool has none */
 
 void cq_rank_set(int rank) {
     if (minted != n_free) die("rank change while qubits are taken");
-    for (uint32_t p = 0; p < P; p++) head[p] = lanes[p] = 0;
+    for (uint32_t p = 0; p < nb; p++) { head[p] = lanes[p] = 0; up[p] = p + 1; }
     for (uint32_t q = 0; q < cap; q++) is_free[q] = 1;
     n_free = minted = 0;
     cq_rank = rank;
 }
 
 static uint32_t take_sliced(uint32_t p) {
-    uint32_t q = head[p %= P];
+    uint32_t q = p < nb ? head[p] : 0;
     if (q--) { head[p] = nxt[q]; n_free--; }
     else {
-        uint32_t l = lanes[p]++, c = cap ? cap : 64;
-        if (l / S >= UINT32_MAX / (P * S) - 1) die("qubit pool exhausted");
-        q = l / S * (P * S) + p * S + l % S;
+        uint32_t r = p, c = cap ? cap : 64;
+        while (r < nb && lanes[r] == S) r = up[r];
+        for (uint32_t b = p, t; b != r; b = t) { t = up[b]; up[b] = r; }
+        if (r >= UINT32_MAX / S - 1) die("qubit pool exhausted");
+        q = r * S + (r < nb ? lanes[r] : 0);
         while (c <= q) c *= 2;
-        if (c > cap_nxt) {   /* its own size: the dense pool grows cap without it */
-            if (!(nxt = realloc(nxt, c * sizeof *nxt))) die("out of memory");
-            cap_nxt = c;
+        if (c / S + 1 > nb) {   /* their own size: the dense pool grows cap without them */
+            uint32_t n = c / S + 1;
+            nxt = realloc(nxt, c * sizeof *nxt); home = realloc(home, c * sizeof *home);
+            head = realloc(head, n * sizeof *head); lanes = realloc(lanes, n * sizeof *lanes); up = realloc(up, n * sizeof *up);
+            if (!nxt || !home || !head || !lanes || !up) die("out of memory");
+            for (; nb < n; nb++) { head[nb] = lanes[nb] = 0; up[nb] = nb + 1; }
         }
         if (c > cap) {
             is_free = realloc(is_free, c); stack = realloc(stack, c * sizeof *stack);
@@ -71,6 +79,7 @@ static uint32_t take_sliced(uint32_t p) {
             for (uint32_t i = cap; i < c; i++) is_free[i] = 1;
             cap = c;
         }
+        lanes[r]++; home[q] = p;
         minted++;
     }
     is_free[q] = 0;
@@ -100,13 +109,13 @@ void cq_pool_give(uint32_t q) {
     else stack[n_free++] = q;
 }
 /* The classical bit a released qubit leaves: its value and, sliced, its block again. */
-static cq_bit released(int v, uint32_t q) { return (cq_bit){ (uint8_t)(v ? CQ_BIT_ONE : CQ_BIT_ZERO), cq_rank == CQ_RANK_QEC ? block(q) : 0 }; }
+static cq_bit released(int v, uint32_t q) { return (cq_bit){ (uint8_t)(v ? CQ_BIT_ONE : CQ_BIT_ZERO), block(q) }; }
 
 uint32_t cq_pool_live(void)   { return minted - n_free; }
 uint32_t cq_pool_minted(void) { return minted; }
 void cq_pool_each_free(void (*f)(uint32_t q)) {
     if (cq_rank != CQ_RANK_QEC) { for (uint32_t i = 0; i < n_free; i++) f(stack[i]); return; }
-    for (uint32_t p = 0; p < P; p++) for (uint32_t q = head[p]; q; q = nxt[q - 1]) f(q - 1);
+    for (uint32_t p = 0; p < nb; p++) for (uint32_t q = head[p]; q; q = nxt[q - 1]) f(q - 1);
 }
 
 /* ---- Gate stamps (the derivation note, cq_rt.h): gate k stamps its target qubit with k. */

@@ -28,7 +28,7 @@ if(CQ_RANK STREQUAL "qec")
 elseif(NOT CQ_RANK STREQUAL "depth")
   message(FATAL_ERROR "CQ_RANK is ${CQ_RANK}: depth or qec")
 endif()
-set(CQ_SLICE_LANES 8 CACHE STRING "CQ_RANK=qec: qubit indices per bit position and chunk (src/emit.c)")
+set(CQ_SLICE_LANES 8 CACHE STRING "CQ_RANK=qec: qubit indices per bit position before it spills upward (src/emit.c)")
 
 add_compile_definitions(CQ_K2=${CQ_K2} CQ_MAX_QADDR_BITS=${CQ_MAX_QADDR_BITS} CQ_SLICE_LANES=${CQ_SLICE_LANES})
 if(NOT CQ_LADDER_N STREQUAL "")

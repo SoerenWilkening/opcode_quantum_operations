@@ -259,6 +259,16 @@ int main(void) {
             assert(cq_and(&a[3], &b[3], &w) == 1 && w.q == 3 * S + 2 && cq_replay_gates_of(CQ_G_AND) == 3);
             cq_and_undo(&a[3], &b[3], &w);
             assert(w.kind == CQ_BIT_ZERO && w.q == 3);           /* classical again, and it remembers its block */
+            {   /* a full block spills into the blocks above, not a chunk away; a spilled qubit is block 0's again when freed */
+                cq_bit x[2 * S];
+                for (uint32_t i = 0; i < 2 * S; i++) { x[i] = cq_bit_const(0); cq_get_qubit(&x[i]); assert(x[i].q < 6 * S); }
+                assert(x[S - 3].q == S - 1 && x[S - 2].q == S + 5);   /* block 0 held a[0], b[0]; block 1 a[1], b[1], t, u and a freed work bit */
+                uint32_t m = cq_pool_minted(), top = x[2 * S - 1].q;
+                for (uint32_t i = 0; i < 2 * S; i++) { cq_reset_bit(&x[i]); assert(x[i].kind == CQ_BIT_ZERO && x[i].q == 0); }
+                cq_get_qubit(&x[0]);
+                assert(x[0].q == top && cq_pool_minted() == m);
+                cq_reset_bit(&x[0]);
+            }
             cq_measure_bit(&t); cq_measure_bit(&u);
             cq_rail_free(ha); cq_rail_free(hb);
             assert(cq_pool_live() == 0);
