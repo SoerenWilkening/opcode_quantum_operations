@@ -6,6 +6,7 @@
 #undef NDEBUG
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 #include "harness.h"
 #include "cq_template.h"
 #include "cqrt.h"
@@ -87,14 +88,19 @@ static uint32_t rail_like(int32_t h, hx_val v, uint32_t w) {
 #define LITN_(bits, v) ((CQRT_UINT(bits))(hx_u128(v) | ((bits) < 128 ? ~(unsigned __int128)0 << ((bits) % 128) : 0)))
 #define LITW_(v) (v).l[0], (v).l[1], (v).l[2], (v).l[3] | ~0xffull
 
-/* Harness op: PRE, forward into a fresh r, CX r into o, _unc r, free r, POST. Harness unc: the public
- * _unc on o. FWD and UNC spell one shape's call; UNC writes to dst. ow: the result's copy suffix,
- * owb its width for the harness (0: W); AW the operand widths (NULL: all W). */
+/* Harness op: PRE, forward into a fresh r, CX r into o, _unc r, r reads 0, free r, POST. Harness unc: the
+ * public _unc on o, which holds o0 ^ f, so the _unc as the XOR map; for select (its _unc clears by and__adj
+ * and needs o = f, the ABI's precondition) the harness op again. FWD and UNC spell one shape's call;
+ * UNC writes to dst. ow: the result's copy suffix, owb its width for the harness (0: W); AW the operand
+ * widths (NULL: all W). */
+static int clears(const char *tag) { return !strncmp(tag, "select", 6); }
 #define SHAPE_(tag, ow, owb, bits, nargs, AW, REFX, PRE, FWD, UNC, POST, N) \
     static void f_##tag(int32_t o, const int32_t *a, uint32_t w) { \
         (void)w; (void)a; PRE; uint32_t r = FWD; hx_pool_clean(); cqrt_copy_##ow(r, (uint32_t)o); \
-        { uint32_t dst = r; UNC; } cqrt_free(r); POST; hx_pool_clean(); } \
-    static void u_##tag(int32_t o, const int32_t *a, uint32_t w) { (void)w; (void)a; PRE; { uint32_t dst = (uint32_t)o; UNC; } POST; } \
+        { uint32_t dst = r; UNC; } assert(hx_eq(hx_from_rail((int32_t)r), (hx_val){ { 0 } })); cqrt_free(r); POST; hx_pool_clean(); } \
+    static void u_##tag(int32_t o, const int32_t *a, uint32_t w) { \
+        if (clears(#tag)) { f_##tag(o, a, w); return; } \
+        (void)w; (void)a; PRE; { uint32_t dst = (uint32_t)o; UNC; } POST; } \
     static hx_val r_##tag(const hx_val *a, uint32_t w) { REFX; } \
     static void c_##tag(void) { const hx_op h = { #tag, nargs, owb, f_##tag, u_##tag, r_##tag }; \
         hx_max_samples = (N); assert(hx_run_w(&h, bits, AW, 0, NULL) == HX_OK); hx_max_samples = 0; }
@@ -267,6 +273,28 @@ static uint32_t sel_depth(int kind, uint32_t m, uint32_t s, int overlap) {
 }
 SHAPE_(select_same_i64, i64, 0, 64, 2, cond_w, (void)w; return a[1], NONE_,
     T_(select, i64)(A0, A1, A1), T_(select, i64_unc)(dst, A0, A1, A1), NONE_, 60)
+
+/* The _unc of a result that is one AND per bit takes no T-consuming operation (and__adj), in either ranking;
+ * with two quantum arms under the default ranking's ccx2 (i1) it is the forward's two CCX again. */
+static void check_clear(void) {
+    for (int lit = 0; lit < 2; lit++) {
+        uint32_t c = cqrt_alloc_i1(0), a = cqrt_alloc_i1(0), b = cqrt_alloc_i16(0), d = cqrt_alloc_i16(0);
+        cqrt_ry_i1(c, 0.0); cqrt_ry_i1(a, 0.0); cqrt_ry_i16(b, 0.0); cqrt_ry_i16(d, 0.0);
+        uint32_t r1 = cq_template_select_i1_hl(c, a, lit), r2 = cq_template_select_i16(c, b, d);
+        uint32_t r3 = cq_template_select_i16_lh(c, 20527, b), r4 = cq_template_select_i1(c, a, a);
+        uint64_t t0 = cq_replay_t_ops(), j0 = cq_replay_gates_of(CQ_G_AND_ADJ);   /* no reset: it clears the bits too */
+        cq_template_select_i1_hl_unc(r1, c, a, lit);
+        assert(cq_replay_t_ops() == t0 && cq_replay_gates_of(CQ_G_AND_ADJ) == j0 + 1);
+        cq_template_select_i16_unc(r2, c, b, d);
+        cq_template_select_i16_lh_unc(r3, c, 20527, b);
+        assert(cq_replay_t_ops() == t0 && cq_replay_gates_of(CQ_G_AND_ADJ) == j0 + 33);
+        cq_template_select_i1_unc(r4, c, a, a);
+        assert(cq_replay_t_ops() == t0 + (cq_rank == CQ_RANK_QEC ? 0 : 2));
+        const uint32_t h[] = { r1, r2, r3, r4, c, a, b, d };
+        for (unsigned i = 0; i < sizeof h / sizeof *h; i++) cqrt_free(h[i]);
+    }
+    printf("select _unc of a held result: and__adj, no T-consuming operation\n");
+}
 static void check_overlap(void) {
     static const uint32_t ws[] = { 2, 7, 64, 200 }, ss[] = { 0, 1, 3, 32 };
     for (ov_kind = CQ_SEL_CCX2; ov_kind <= CQ_SEL_DIFF_FANOUT; ov_kind++)
@@ -333,6 +361,7 @@ int main(void) {
 
     check_api();
     check_overlap();
+    check_clear();
     RUN_INV_(i1) RUN_INV_(i7) RUN_INV_(i64) RUN_INV_(i200)
     printf("inverted icmp_slt_hl, icmp_eq, smax, abs, select_ll at i1 i7 i64 i200: ok\n");
     CQ_WIDTHS(RUN_)

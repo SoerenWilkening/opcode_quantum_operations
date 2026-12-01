@@ -112,6 +112,11 @@ extern const uint8_t  cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS];   /*
 
 /* The shipped candidate of op at width w, for the rank in force (cq_rank). */
 const cq_kernel *cq_kernel_pick(int op, uint32_t w);
+/* The clear of op, for a template's _unc called directly (tpl.h): o holds f(args) (the _unc precondition,
+ * ABI §2) and goes to |0>, the ANDs onto o undone by and__adj (no T state). Not o ^= f: on any other o it
+ * is wrong, so never for a call replayed inverted. NULL: op has none, its _unc is the kernel's unc or emit.
+ * and, or and select have one: each result bit is one AND of two qubits beside CX terms. */
+cq_kernel_fn cq_kernel_clear(int op);
 
 /* ---- Kernels */
 void cq_k_parity_chain(int32_t o, const int32_t *args, uint32_t w);
@@ -129,6 +134,11 @@ CQ_ARITH_OPS(CQ_K_ARITH_DECL_)
 void cq_k_and(int32_t o, const int32_t *args, uint32_t w);   /* bitwise.c */
 void cq_k_or (int32_t o, const int32_t *args, uint32_t w);
 void cq_k_xor(int32_t o, const int32_t *args, uint32_t w);
+void cq_k_and_clear(int32_t o, const int32_t *args, uint32_t w);   /* cq_kernel_clear */
+void cq_k_or_clear (int32_t o, const int32_t *args, uint32_t w);
+/* CCX(a, b, o) where o holds a AND b and nothing else (the last gate of a clear): and__adj and o a classical
+ * ZERO again when all three are qubits, else cq_ccx (the fold of a classical control is already exact). */
+void cq_and_clear(const cq_bit *a, const cq_bit *b, cq_bit *o);
 #define CQ_K_SHIFT_DECL_(cand) \
     void cq_k_shl_##cand (int32_t o, const int32_t *args, uint32_t w); \
     void cq_k_lshr_##cand(int32_t o, const int32_t *args, uint32_t w); \
@@ -217,6 +227,9 @@ void cq_k_cttz_tree   (int32_t o, const int32_t *args, uint32_t w);
  * a, b, a1, a2: n >= 1 bits each, read only, classical or quantum (a literal folds), may alias.
  * f, o: the target. rec = 0: its gates are emitted plainly (o of a kernel, kept after cq_tape_undo);
  * rec = 1: they are recorded on t too (f from cq_tape_bits, cleared again by cq_tape_undo).
+ * cq_select only, rec = 2: as 0 for an o that holds c ? a1 : a2 (cq_kernel_clear): the AND onto each bit is
+ * undone by cq_and_clear. With two quantum arms that needs d = a1 ^ a2: the CCX2 kinds then emit the forward
+ * gates again (the depth they are shipped for), under CQ_RANK_QEC they take d like DIFF.
  * Scratch is recorded on t either way: undo t after use. All-classical: no qubit, no gate.
  *   cq_cmp:    f ^= [a pred b], pred CQ_CMP_EQ (a == b), CQ_CMP_ULT (a <u b), CQ_CMP_SLT (a <s b).
  *              The other predicates: swap a and b, or cq_x(f) (ne, uge, ule, sge, sle).
@@ -245,6 +258,7 @@ void cq_k_select_ccx2(int32_t o, const int32_t *args, uint32_t w);
 void cq_k_select_ccx2_fanout(int32_t o, const int32_t *args, uint32_t w);
 void cq_k_select_diff(int32_t o, const int32_t *args, uint32_t w);
 void cq_k_select_diff_fanout(int32_t o, const int32_t *args, uint32_t w);
+void cq_k_select_clear(int32_t o, const int32_t *args, uint32_t w);   /* cq_kernel_clear: by the kind shipped at w */
 /* min/max: the flag by each compare kind, then the select DIFF or DIFF_FANOUT. */
 #define CQ_K_MINMAX_DECL_(name, base, max) \
     void cq_k_##name##_ripple(int32_t o, const int32_t *args, uint32_t w); \

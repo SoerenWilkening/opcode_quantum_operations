@@ -139,7 +139,9 @@ static void fwd_op(int32_t o, const int32_t *a, uint32_t w) {
     if (is_shift(cur)) hx_pool_clean();   /* only shifts take ancillae */
 }
 static void unc_op(int32_t o, const int32_t *a, uint32_t w) {
-    (void)w;
+    /* The harness's o holds o0 ^ f. The _unc of and, or clears by and__adj and needs o = f (the ABI's
+     * precondition; a literal folds the AND away, so _hl is still the XOR map): the forward op again. */
+    if (!cur->lits && (cur->ref == and_ref || cur->ref == or_ref)) { fwd_op(o, a, w); return; }
     int32_t h[3]; hx_val v[3];
     int32_t tmp = expand(a, h, v);
     cur->unc((uint32_t)o, h, v);
@@ -230,6 +232,19 @@ static void check_reductions(void) {
     printf("barrel_fanout and barrel_fanout_fold agree at every width that is no power of two\n");
 }
 
+/* The _unc of a held and / or result: one and__adj per bit, no T-consuming operation, in either ranking. */
+static void check_clear(void) {
+    int32_t a = hx_to_rail(zero, 16), b = hx_to_rail(zero, 16);
+    for (uint32_t i = 0; i < 16; i++) { cq_get_qubit(&cq_rail_bits(a)[i]); cq_get_qubit(&cq_rail_bits(b)[i]); }
+    uint32_t r = cq_template_and_i16((uint32_t)a, (uint32_t)b), s = cq_template_or_i16((uint32_t)a, (uint32_t)b);
+    uint64_t t0 = cq_replay_t_ops(), j0 = cq_replay_gates_of(CQ_G_AND_ADJ);
+    cq_template_and_i16_unc(r, (uint32_t)a, (uint32_t)b);
+    cq_template_or_i16_unc(s, (uint32_t)a, (uint32_t)b);
+    assert(cq_replay_t_ops() == t0 && cq_replay_gates_of(CQ_G_AND_ADJ) == j0 + 32);
+    cq_rail_free((int32_t)r); cq_rail_free((int32_t)s); cq_rail_free(a); cq_rail_free(b);
+    printf("and, or _unc of a held result: and__adj, no T-consuming operation\n");
+}
+
 /* The link check: every generated name, forward and _unc. */
 typedef void (*fn)(void);
 #define ADDR2_(n, bits, L, op, s0, s1, sfx) (fn)cq_template_##op##_##n##sfx, (fn)cq_template_##op##_##n##sfx##_unc,
@@ -242,6 +257,7 @@ int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "--count")) { printf("%zu\n", sizeof linked / sizeof *linked); return 0; }
     assert(sizeof linked / sizeof *linked == 2 * NSYMS);
     for (size_t i = 0; i < sizeof linked / sizeof *linked; i++) assert(linked[i]);
+    check_clear();
 
     for (size_t i = 0; i < NSYMS; i++) {
         const sym *s = &syms[i];
