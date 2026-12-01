@@ -46,6 +46,8 @@ typedef struct {
 /* The current sample's arg values while op/unc runs, for an op that passes an
  * operand to the code under test as a literal instead of as its rail. */
 extern hx_val hx_sample[HX_MAX_ARGS];
+/* The start value of o in that run, for the reference of an op that changes o in place (o += a: ref = o0 ^ (o0 + a)). */
+extern hx_val hx_o0;
 
 /* Forced-quantum cost of the op alone (input preparation and measurement excluded),
  * max over samples. For the depth tables. */

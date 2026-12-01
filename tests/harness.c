@@ -76,6 +76,7 @@ static const char *fail_name[] = { "ok", "wrong result", "operand changed", "anc
 typedef struct { const hx_op *op; uint32_t w, ow; uint64_t seed; uint32_t sample; const uint32_t *aw; } ctx;
 
 hx_val hx_sample[HX_MAX_ARGS];
+hx_val hx_o0;
 
 static uint32_t arg_w(const ctx *c, int j) { return c->aw && c->aw[j] ? c->aw[j] : c->w; }
 
@@ -94,6 +95,7 @@ static hx_fail run1(const ctx *c, const hx_val *a, hx_val o0, int quantum, int w
     int32_t o = prep(o0, c->ow, quantum), h[HX_MAX_ARGS];
     for (int j = 0; j < op->nargs; j++) h[j] = prep(a[j], arg_w(c, j), quantum);
     for (int j = 0; j < op->nargs; j++) hx_sample[j] = a[j];
+    hx_o0 = o0;
 
     hx_fail f = HX_OK;
     op->op(o, h, c->w);

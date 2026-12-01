@@ -1738,6 +1738,108 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
         0, /* i128: not defined */
         0, /* i200: not defined */
     },
+    { /* add_inplace */
+        0, /* i1 cuccaro */
+        0, /* i3 cuccaro */
+        0, /* i4 cuccaro */
+        0, /* i5 cuccaro */
+        0, /* i6 cuccaro */
+        0, /* i7 cuccaro */
+        0, /* i8 cuccaro */
+        0, /* i10 cuccaro */
+        0, /* i13 cuccaro */
+        0, /* i14 cuccaro */
+        0, /* i15 cuccaro */
+        0, /* i16 cuccaro */
+        0, /* i17 cuccaro */
+        0, /* i24 cuccaro */
+        0, /* i26 cuccaro */
+        0, /* i28 cuccaro */
+        0, /* i29 cuccaro */
+        0, /* i31 cuccaro */
+        0, /* i32 cuccaro */
+        0, /* i33 cuccaro */
+        0, /* i40 cuccaro */
+        0, /* i43 cuccaro */
+        0, /* i48 cuccaro */
+        0, /* i50 cuccaro */
+        0, /* i56 cuccaro */
+        0, /* i63 cuccaro */
+        0, /* i64 cuccaro */
+        0, /* i80 cuccaro */
+        0, /* i100 cuccaro */
+        0, /* i112 cuccaro */
+        0, /* i128 cuccaro */
+        0, /* i200 cuccaro */
+    },
+    { /* sub_inplace */
+        0, /* i1 cuccaro */
+        0, /* i3 cuccaro */
+        0, /* i4 cuccaro */
+        0, /* i5 cuccaro */
+        0, /* i6 cuccaro */
+        0, /* i7 cuccaro */
+        0, /* i8 cuccaro */
+        0, /* i10 cuccaro */
+        0, /* i13 cuccaro */
+        0, /* i14 cuccaro */
+        0, /* i15 cuccaro */
+        0, /* i16 cuccaro */
+        0, /* i17 cuccaro */
+        0, /* i24 cuccaro */
+        0, /* i26 cuccaro */
+        0, /* i28 cuccaro */
+        0, /* i29 cuccaro */
+        0, /* i31 cuccaro */
+        0, /* i32 cuccaro */
+        0, /* i33 cuccaro */
+        0, /* i40 cuccaro */
+        0, /* i43 cuccaro */
+        0, /* i48 cuccaro */
+        0, /* i50 cuccaro */
+        0, /* i56 cuccaro */
+        0, /* i63 cuccaro */
+        0, /* i64 cuccaro */
+        0, /* i80 cuccaro */
+        0, /* i100 cuccaro */
+        0, /* i112 cuccaro */
+        0, /* i128 cuccaro */
+        0, /* i200 cuccaro */
+    },
+    { /* addc_inplace */
+        0, /* i1 cuccaro */
+        1, /* i3 gidney */
+        1, /* i4 gidney */
+        1, /* i5 gidney */
+        1, /* i6 gidney */
+        1, /* i7 gidney */
+        1, /* i8 gidney */
+        1, /* i10 gidney */
+        1, /* i13 gidney */
+        1, /* i14 gidney */
+        1, /* i15 gidney */
+        1, /* i16 gidney */
+        1, /* i17 gidney */
+        1, /* i24 gidney */
+        1, /* i26 gidney */
+        1, /* i28 gidney */
+        1, /* i29 gidney */
+        1, /* i31 gidney */
+        1, /* i32 gidney */
+        1, /* i33 gidney */
+        1, /* i40 gidney */
+        1, /* i43 gidney */
+        1, /* i48 gidney */
+        1, /* i50 gidney */
+        1, /* i56 gidney */
+        1, /* i63 gidney */
+        1, /* i64 gidney */
+        1, /* i80 gidney */
+        1, /* i100 gidney */
+        1, /* i112 gidney */
+        1, /* i128 gidney */
+        1, /* i200 gidney */
+    },
 },
 { /* CQ_RANK_QEC: fewest T-consuming operations */
     { /* parity */
@@ -3473,6 +3575,108 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
         0, /* i112: not defined */
         0, /* i128: not defined */
         0, /* i200: not defined */
+    },
+    { /* add_inplace */
+        0, /* i1 cuccaro */
+        1, /* i3 gidney */
+        1, /* i4 gidney */
+        1, /* i5 gidney */
+        1, /* i6 gidney */
+        1, /* i7 gidney */
+        1, /* i8 gidney */
+        1, /* i10 gidney */
+        1, /* i13 gidney */
+        1, /* i14 gidney */
+        1, /* i15 gidney */
+        1, /* i16 gidney */
+        1, /* i17 gidney */
+        1, /* i24 gidney */
+        1, /* i26 gidney */
+        1, /* i28 gidney */
+        1, /* i29 gidney */
+        1, /* i31 gidney */
+        1, /* i32 gidney */
+        1, /* i33 gidney */
+        1, /* i40 gidney */
+        1, /* i43 gidney */
+        1, /* i48 gidney */
+        1, /* i50 gidney */
+        1, /* i56 gidney */
+        1, /* i63 gidney */
+        1, /* i64 gidney */
+        1, /* i80 gidney */
+        1, /* i100 gidney */
+        1, /* i112 gidney */
+        1, /* i128 gidney */
+        1, /* i200 gidney */
+    },
+    { /* sub_inplace */
+        0, /* i1 cuccaro */
+        1, /* i3 gidney */
+        1, /* i4 gidney */
+        1, /* i5 gidney */
+        1, /* i6 gidney */
+        1, /* i7 gidney */
+        1, /* i8 gidney */
+        1, /* i10 gidney */
+        1, /* i13 gidney */
+        1, /* i14 gidney */
+        1, /* i15 gidney */
+        1, /* i16 gidney */
+        1, /* i17 gidney */
+        1, /* i24 gidney */
+        1, /* i26 gidney */
+        1, /* i28 gidney */
+        1, /* i29 gidney */
+        1, /* i31 gidney */
+        1, /* i32 gidney */
+        1, /* i33 gidney */
+        1, /* i40 gidney */
+        1, /* i43 gidney */
+        1, /* i48 gidney */
+        1, /* i50 gidney */
+        1, /* i56 gidney */
+        1, /* i63 gidney */
+        1, /* i64 gidney */
+        1, /* i80 gidney */
+        1, /* i100 gidney */
+        1, /* i112 gidney */
+        1, /* i128 gidney */
+        1, /* i200 gidney */
+    },
+    { /* addc_inplace */
+        0, /* i1 cuccaro */
+        1, /* i3 gidney */
+        1, /* i4 gidney */
+        1, /* i5 gidney */
+        1, /* i6 gidney */
+        1, /* i7 gidney */
+        1, /* i8 gidney */
+        1, /* i10 gidney */
+        1, /* i13 gidney */
+        1, /* i14 gidney */
+        1, /* i15 gidney */
+        1, /* i16 gidney */
+        1, /* i17 gidney */
+        1, /* i24 gidney */
+        1, /* i26 gidney */
+        1, /* i28 gidney */
+        1, /* i29 gidney */
+        1, /* i31 gidney */
+        1, /* i32 gidney */
+        1, /* i33 gidney */
+        1, /* i40 gidney */
+        1, /* i43 gidney */
+        1, /* i48 gidney */
+        1, /* i50 gidney */
+        1, /* i56 gidney */
+        1, /* i63 gidney */
+        1, /* i64 gidney */
+        1, /* i80 gidney */
+        1, /* i100 gidney */
+        1, /* i112 gidney */
+        1, /* i128 gidney */
+        1, /* i200 gidney */
     },
 },
 };

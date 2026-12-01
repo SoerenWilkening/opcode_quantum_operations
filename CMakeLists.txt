@@ -96,7 +96,7 @@ target_compile_definitions(test_depth PRIVATE CQ_SOURCE_DIR="${CMAKE_SOURCE_DIR}
 add_test(NAME depth COMMAND test_depth)
 
 # Core §1 entry points: public header include/cqrt.h.
-target_sources(cq_backend PRIVATE src/core.c)
+target_sources(cq_backend PRIVATE src/core.c src/kernels/inplace.c)   # inplace.c: the in-place adders of §1.15
 add_executable(test_core tests/test_core.c)
 target_link_libraries(test_core cq_test_harness)
 add_test(NAME core COMMAND test_core)

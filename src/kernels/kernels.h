@@ -101,6 +101,9 @@ enum {
     CQ_KOP_UMUL_OVERFLOW,
     CQ_KOP_SMUL_OVERFLOW,
     CQ_KOP_ANGLE_K,  /* the angle-ladder reduction, i64 only */
+    CQ_KOP_ADD_INPLACE,   /* cqrt_add/sub/addc (ABI §1.15): o is d, changed in place; inplace.c */
+    CQ_KOP_SUB_INPLACE,
+    CQ_KOP_ADDC_INPLACE,
     CQ_KOP_COUNT
 };
 extern const cq_kernel_op cq_kernel_ops[CQ_KOP_COUNT];
@@ -146,6 +149,19 @@ CQ_K_SHIFT_DECL_(barrel_fold)
     void cq_k_##name##_recip(int32_t o, const int32_t *args, uint32_t w);   /* k = 0: Goldschmidt */ \
     void cq_k_##name##_ripple_and(int32_t o, const int32_t *args, uint32_t w);
 CQ_DIV_OPS(CQ_K_DIV_DECL_)    /* div.c */
+
+/* ---- The in-place adders (src/kernels/inplace.c), listed in this order by the three *_INPLACE ops.
+ * d += s (sub: d -= s) mod 2^w; s is restored (its qubits are targets meanwhile), a classical bit of s folds. */
+enum { CQ_INPLACE_CUCCARO, CQ_INPLACE_GIDNEY };
+void cq_add_inplace(int kind, cq_bit *s, cq_bit *d, uint32_t w, int sub);
+int  cq_add_inplace_kind(int op, uint32_t w);   /* the candidate op (CQ_KOP_*_INPLACE) ships at width w */
+#define CQ_K_INPLACE_DECL_(cand) \
+    void cq_k_add_inplace_##cand(int32_t o, const int32_t *args, uint32_t w); \
+    void cq_k_sub_inplace_##cand(int32_t o, const int32_t *args, uint32_t w); \
+    void cq_k_addc_inplace_##cand(int32_t o, const int32_t *args, uint32_t w);   /* o += 2^w - 1 */ \
+    void cq_k_subc_inplace_##cand(int32_t o, const int32_t *args, uint32_t w);
+CQ_K_INPLACE_DECL_(cuccaro)
+CQ_K_INPLACE_DECL_(gidney)
 
 /* ---- The adder, for every integer circuit built on addition (mul, div, compare,
  * bit counting, the angle ladder).

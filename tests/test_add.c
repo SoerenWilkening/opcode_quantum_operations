@@ -2,7 +2,8 @@
  * |0>, through the public entry points on the replay backend. Every case runs with s and d each
  * classical or forced to qubits; it checks the value against arithmetic mod 2^W, s unchanged (its bits
  * too: a classical bit stays classical), every qubit outside s and d at 0, the live-qubit count, and
- * no gate when all is classical. Exhaustive at W <= 4, sampled above. Prints the cost table. Always asserts. */
+ * no gate when all is classical. Exhaustive at W <= 4, sampled above. Under both rankings (cq_rank): each ships
+ * its own in-place adder (docs/DEPTH.md, add_inplace). Prints the cost tables. Always asserts. */
 #undef NDEBUG
 #include <assert.h>
 #include <stdio.h>
@@ -11,6 +12,7 @@
 #include "harness.h"
 #include "cqrt.h"
 #include "cq_replay.h"
+#include "kernels.h"   /* which in-place adder ships */
 
 typedef struct {
     const char *n; uint32_t w;
@@ -64,7 +66,7 @@ static void i_addc(const fam *f, uint32_t S, uint32_t D, hx_val l) { (void)S; B;
 static void i_id(const fam *f, uint32_t S, uint32_t D, hx_val l) { f->add(S, D); f->addc(D, l); B; f->add(S, D); f->addc(D, l); E; }
 static void i_nest(const fam *f, uint32_t S, uint32_t D, hx_val l) { B; f->addc(D, l); B; f->add(S, D); E; E; }   /* d + s - l */
 
-typedef struct { uint64_t gates, ccx; uint32_t depth, anc; } cost;
+typedef struct { uint64_t gates, ccx; uint32_t depth, anc; } cost;   /* ccx: T-consuming operations (ccx, and__body) */
 enum { SQ = 1, DQ = 2 };
 
 static void run(const fam *f, int mode, hx_val s, hx_val d, hx_val lit, body b, hx_val want, cost *c) {
@@ -91,7 +93,8 @@ static void run(const fam *f, int mode, hx_val s, hx_val d, hx_val lit, body b, 
     for (uint32_t q = 0; q <= top; q++) assert(own[q] || cq_replay_get_bit(q) == 0);   /* every ancilla at 0 */
     if (c) {   /* s = d = 0: no preparation gate, so the counters are the body's */
         assert(!g0);
-        *c = (cost){ cq_replay_gates(), cq_replay_gates_of(CQ_G_CCX), cq_replay_depth(), cq_replay_qubits() };
+        assert(cq_replay_gates_of(CQ_G_AND) == cq_replay_gates_of(CQ_G_AND_ADJ));
+        *c = (cost){ cq_replay_gates(), cq_replay_t_ops(), cq_replay_depth(), cq_replay_qubits() };
     }
     hx_val got = hx_from_rail(D);
     if (!hx_eq(got, want)) { fprintf(stderr, "%s mode %d: wrong result\n", f->n, mode); abort(); }
@@ -120,10 +123,25 @@ static void sample(const fam *f, hx_val s, hx_val d) {
     }
 }
 
+/* s with qubits only at the set bits of mask, classical 0 elsewhere (a select of a literal), d all qubits:
+ * the T-consuming operations of d -= s. */
+static uint64_t masked_sub(const fam *f, uint64_t mask) {
+    cq_replay_reset();
+    int32_t S = hx_to_rail(zero, f->w), D = hx_to_rail(zero, f->w);
+    for (uint32_t i = 0; i < f->w; i++) { if (mask >> i & 1) cq_get_qubit(&cq_rail_bits(S)[i]); cq_get_qubit(&cq_rail_bits(D)[i]); }
+    f->sub((uint32_t)S, (uint32_t)D);
+    uint64_t t = cq_replay_t_ops();
+    assert(hx_eq(hx_from_rail(D), zero));
+    cq_rail_free(S); cq_rail_free(D);
+    return t;
+}
+
 int main(void) {
-    cq_rank_set(CQ_RANK_DEPTH);   /* the gate counts and depths below are the default ranking's */
-    printf("%-5s %8s | %21s | %21s\n%-5s %8s | %5s %5s %5s %3s | %5s %5s %5s %3s\n", "", "", "add, s and d qubits", "addc, lit = 2^W - 1",
-           "width", "samples", "gates", "CCX", "depth", "anc", "gates", "CCX", "depth", "anc");
+    int rank0 = cq_rank;
+    for (int rank = 0; rank < CQ_RANKS; rank++) {
+    cq_rank_set(rank);
+    printf("%s ranking\n%-5s %8s | %21s | %21s\n%-5s %8s | %5s %5s %5s %3s | %5s %5s %5s %3s\n", rank == CQ_RANK_QEC ? "QEC" : "depth",
+           "", "", "add, s and d qubits", "addc, lit = 2^W - 1", "width", "samples", "gates", "T ops", "depth", "anc", "gates", "T ops", "depth", "anc");
     for (size_t k = 0; k < sizeof F / sizeof *F; k++) {
         const fam *f = &F[k];
         uint32_t w = f->w, n = 0;
@@ -141,10 +159,19 @@ int main(void) {
         run(f, DQ, zero, zero, hx_ones(w), b_addc, hx_ones(w), &c);
         /* anc: qubits a gate touched beyond the operands' (all 2W, or W, are touched at W >= 2). */
         a.anc -= w == 1 ? a.anc : 2 * w; c.anc -= w;
-        assert(a.ccx == 2 * (w - 1) && a.gates == (w == 1 ? 1 : 9 * w - 7) && a.depth <= 2 * w + 6 && a.anc == (w > 1));
+        if (cq_add_inplace_kind(CQ_KOP_ADD_INPLACE, w) == CQ_INPLACE_CUCCARO)   /* two Toffolis per carry, one ancilla */
+            assert((rank == CQ_RANK_DEPTH || w == 1) && a.ccx == 2 * (w - 1) && a.gates == (w == 1 ? 1 : 9 * w - 7) && a.depth <= 2 * w + 6 && a.anc == (w > 1));
+        else   /* one temporary AND per carry, each on its own bit; 2 layers per bit up, 2 down */
+            assert(a.ccx == w - 1 && a.gates == (w == 1 ? 1 : 11 * w - 12) && a.depth <= 4 * w + 2 && a.anc == w - 1);
+        if (rank == CQ_RANK_QEC) {   /* the QEC build's pins: W - 1 for qubits; a literal's lowest set bit and all below it are free */
+            assert(a.ccx == w - 1 && c.ccx == (w > 1 ? w - 2 : 0));
+            if (w == 16) assert(masked_sub(f, 100) == 13 && masked_sub(f, 64) == 9 && masked_sub(f, 1) == 15 && masked_sub(f, 0xffff) == 15);
+        }
         printf("%-5s %8u | %5llu %5llu %5u %3u | %5llu %5llu %5u %3u\n", f->n, n, (unsigned long long)a.gates, (unsigned long long)a.ccx,
                a.depth, a.anc, (unsigned long long)c.gates, (unsigned long long)c.ccx, c.depth, c.anc);
     }
+    }
+    cq_rank_set(rank0);
     printf("add, sub, addc, copy and xorc on a live target, cq_invert: ok\n");
     return 0;
 }
