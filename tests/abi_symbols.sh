@@ -66,12 +66,12 @@ cat "$T/all_def" "$T/exp_all" | sort -u | grep -Ef "$T/out" | grep -vxE 'cqrt_rz
 [ -s "$T/x" ] && bad "out-of-scope or retired names defined or expected" "$T/x"
 
 # 4. The nine operations (cq_gates.h): not defined by the archive, referenced, and nothing else of QIR.
-SEVEN='__quantum__qis__x__body __quantum__qis__cnot__body __quantum__qis__ccx__body __quantum__qis__and__body __quantum__qis__and__adj __quantum__qis__ry__body __quantum__qis__ry__ctl __quantum__qis__rz__body __quantum__qis__m__body'
-printf '%s\n' $SEVEN | sort > "$T/seven"
+NINE='__quantum__qis__x__body __quantum__qis__cnot__body __quantum__qis__ccx__body __quantum__qis__and__body __quantum__qis__and__adj __quantum__qis__ry__body __quantum__qis__ry__ctl __quantum__qis__rz__body __quantum__qis__m__body'
+printf '%s\n' $NINE | sort > "$T/nine"
 grep '^__quantum__' "$T/all_def" > "$T/x"; [ -s "$T/x" ] && bad "__quantum__* defined in the archives" "$T/x"
 awk '$2 == "U" && $3 ~ /^__quantum__/ { print $3 }' "$T/lib" | sort -u > "$T/qref"
-comm -23 "$T/qref" "$T/seven" > "$T/x"; [ -s "$T/x" ] && bad "__quantum__* referenced that is not one of the nine" "$T/x"
-comm -13 "$T/qref" "$T/seven" > "$T/x"
+comm -23 "$T/qref" "$T/nine" > "$T/x"; [ -s "$T/x" ] && bad "__quantum__* referenced that is not one of the nine" "$T/x"
+comm -13 "$T/qref" "$T/nine" > "$T/x"
 [ -s "$T/x" ] && bad "one of the nine never referenced by libcq_backend.a" "$T/x"
 
 # 5. Link order main.o libcq_backend.a <gate backend>: every cq/cqrt symbol the archive references is

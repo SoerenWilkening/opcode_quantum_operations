@@ -1,4 +1,4 @@
-# k(a) vectors for tests/test_rot.c (kmgy.7). Columns: <a> <P> <N> <k>, all hex but P. Regenerate:
+# k(a) vectors for tests/test_rot.c. Columns: <a> <P> <N> <k>, all hex but P. Regenerate:
 #   python3 tests/ref/k_ref.py --N 53 --count 1000 --seed 1
 #   python3 tests/ref/k_ref.py --N 53 --bits <the patterns below>: specials (NaN, Inf, +-0,
 #   subnormals, +-largest, normal edges, fl(pi) multiples), then every witness

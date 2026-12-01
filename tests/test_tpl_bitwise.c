@@ -121,14 +121,6 @@ static int32_t expand(const int32_t *a, int32_t *h, hx_val *v) {
     for (uint32_t i = 0; quantum && i < cur->w; i++) cq_get_qubit(&kb[i]);
     return h[n];
 }
-/* Every qubit in the pool's free list reads 0: the ancillae came back clean. */
-static void clean(void) {
-    uint32_t n = cq_pool_minted() - cq_pool_live(), *q = malloc((n + 1) * sizeof *q);
-    assert(q);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-    free(q);
-}
 
 static int is_shift(const sym *s) { return strstr(s->name, "sh") != NULL; }   /* shl lshr ashr fshl fshr */
 
@@ -144,7 +136,7 @@ static void fwd_op(int32_t o, const int32_t *a, uint32_t w) {
     assert(hx_eq(hx_from_rail(r), zero));
     cq_rail_free(r);
     if (tmp) cq_rail_free(tmp);   /* not measured: m returns a 1 qubit to the pool as it is */
-    if (is_shift(cur)) clean();   /* only shifts take ancillae */
+    if (is_shift(cur)) hx_pool_clean();   /* only shifts take ancillae */
 }
 static void unc_op(int32_t o, const int32_t *a, uint32_t w) {
     (void)w;
@@ -179,7 +171,7 @@ static void cost_lit(const sym *s, hx_val lit, int lit_slot, uint32_t max_depth)
         for (uint32_t i = 0; i < s->w; i++) { cq_get_qubit(&b[i]); cq_replay_set_bit(b[i].q, bit(val, i)); }
     }
     uint32_t r = s->fwd(h, v);
-    if (cq_replay_depth() > max_depth || cq_replay_gates_of(CQ_G_CCX)) {
+    if (cq_rank == CQ_RANK_DEPTH && (cq_replay_depth() > max_depth || cq_replay_gates_of(CQ_G_CCX))) {   /* bounds of the default ranking */
         fprintf(stderr, "%s: depth %u > %u or %llu CCX\n", s->name, cq_replay_depth(), max_depth,
                 (unsigned long long)cq_replay_gates_of(CQ_G_CCX));
         abort();
@@ -201,7 +193,7 @@ static void cost_lit_value(const sym *s, uint32_t max_depth) {
     cq_bit *b = cq_rail_bits(h[1]);
     for (uint32_t i = 0; i < s->w; i++) { cq_get_qubit(&b[i]); cq_replay_set_bit(b[i].q, bit(v[1], i)); }
     uint32_t r = s->fwd(h, v);
-    if (cq_replay_depth() > max_depth) {
+    if (cq_rank == CQ_RANK_DEPTH && cq_replay_depth() > max_depth) {
         fprintf(stderr, "%s: literal value, quantum amount: depth %u > %u\n", s->name, cq_replay_depth(), max_depth);
         abort();
     }
@@ -215,7 +207,7 @@ static void cost_lit_value(const sym *s, uint32_t max_depth) {
 static const cq_kernel *cand_old, *cand_new;
 static void both_op(int32_t o, const int32_t *a, uint32_t w) {
     cand_old->emit(o, a, w);
-    cand_new->emit(o, a, w); clean();
+    cand_new->emit(o, a, w); hx_pool_clean();
 }
 static hx_val zero_ref(const hx_val *a, uint32_t w) { (void)a; (void)w; return zero; }
 static const cq_kernel *cand(int op, const char *name) {
@@ -278,7 +270,7 @@ int main(int argc, char **argv) {
         if (is_shift(s) && s->nargs == 2 && s->lits == 1 && s->w == 64) cost_lit_value(s, 60);   /* shipped: 43 */
         printf("%s[_unc]: ok\n", s->name);
     }
-    check_reductions();   /* last: its wide circuits mint many qubits, and clean() scans them all */
+    check_reductions();   /* last: its wide circuits mint many qubits, and hx_pool_clean() scans them all */
     printf("%zu template symbols linked and checked\n", sizeof linked / sizeof *linked);
     return 0;
 }

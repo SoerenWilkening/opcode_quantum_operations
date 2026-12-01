@@ -16,7 +16,7 @@ endif()
 set(CQ_LADDER_N 53 CACHE STRING "Angle-ladder precision N (docs/ANGLE_LADDER.md)")
 set(CQ_K2 4096 CACHE STRING "Input bound K2")
 # PROVISIONAL default of Q, the run-time cap and memory size (environment CQ_MAX_QADDR_BITS, src/qram.c).
-set(CQ_MAX_QADDR_BITS 22 CACHE STRING "Default cap on quantum address bits (provisional)")
+set(CQ_MAX_QADDR_BITS 22 CACHE STRING "Default cap on quantum address bits")
 
 # Which backend the circuits are built for (docs/DEPTH.md): depth (least depth, NORTH_STAR) or qec (fewest
 # T-consuming operations, every Toffoli a temporary AND, bit-sliced qubit indices: for libqec_qir.a).
@@ -49,8 +49,10 @@ add_executable(test_skeleton tests/test_skeleton.c)
 target_link_libraries(test_skeleton cq_backend cq_gates_replay)
 add_test(NAME skeleton COMMAND test_skeleton)
 
-# Tests always assert, whatever the build type.
-string(REGEX REPLACE "-DNDEBUG" "" CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE}")
+# The library and the tests always assert, whatever the build type.
+foreach(cq_cfg RELEASE RELWITHDEBINFO MINSIZEREL)
+  string(REPLACE "-DNDEBUG" "" CMAKE_C_FLAGS_${cq_cfg} "${CMAKE_C_FLAGS_${cq_cfg}}")
+endforeach()
 add_executable(test_replay tests/test_replay.c)
 target_link_libraries(test_replay cq_gates_replay)
 add_test(NAME replay COMMAND test_replay)

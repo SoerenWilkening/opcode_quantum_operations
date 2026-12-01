@@ -1,18 +1,18 @@
 # North Star
 
-Draft 1, 2026-11-17.
+Revised 2026-12-01 to match the library as built.
 
 ## Goal
 
 A C library that implements the logical circuit backend of CQ_lang's `spec/BACKEND_ABI.md`:
-every `cqrt_*` call and every integer `cq_template_*` call becomes a stream of seven
+every `cqrt_*` call and every integer `cq_template_*` call becomes a stream of nine
 operations on integer qubit indices. A lowered program links against it like any library.
 
 This repository is independent of CQ_lang. It vendors nothing from it, builds without it and
 tests without it. The ABI document is the only interface; where it and CQ_lang's
 `CONSTRUCTION_RULES.md` disagree, the construction rules win.
 
-## The seven operations
+## The nine operations
 
 The library defines none of these. A gate backend linked at build time does.
 
@@ -20,6 +20,8 @@ The library defines none of these. A gate backend linked at build time does.
 void __quantum__qis__x__body   (uint32_t q);
 void __quantum__qis__cnot__body(uint32_t control, uint32_t target);
 void __quantum__qis__ccx__body (uint32_t c1, uint32_t c2, uint32_t target);
+void __quantum__qis__and__body (uint32_t a, uint32_t b, uint32_t target);   /* target := a AND b; target is |0> */
+void __quantum__qis__and__adj  (uint32_t a, uint32_t b, uint32_t target);   /* uncompute; target is |0> after */
 void __quantum__qis__ry__body  (double theta, uint32_t q);
 void __quantum__qis__ry__ctl   (double theta, uint32_t control, uint32_t target);
 void __quantum__qis__rz__body  (double theta, uint32_t q);
@@ -29,6 +31,9 @@ int  __quantum__qis__m__body   (uint32_t q);     /* outcome, 0 or 1 */
 - The names are QIR's (checked against qir-runner's exported symbols). Nothing else of QIR is
   used: no `%Qubit`, no `%Result`, no `%Array`, no runtime functions. A qubit is its index.
   The argument lists therefore differ from QIR's for `ry__ctl` and `m__body`.
+- The two `and` operations are the temporary AND and its measured uncompute (Gidney,
+  arXiv:1709.06648), emitted for a Toffoli that writes a fresh work bit which is later undone. A
+  backend with no cheaper form of them defines both as `ccx`.
 - No other gate is ever emitted. No H, no S, no SWAP, no reset. Reset is `m` then `x` on
   outcome 1.
 - The ABI's phase gate P(θ) is emitted as `rz`. The two differ by a global phase, and the ABI
@@ -61,25 +66,27 @@ Ours:
   tokens as bit patterns.
 - **Angle ladder (§1.5, §1.7).** Classical angle rail: k computed on the host, one rotation.
   Quantum angle rail: the exact reduction circuit K ^= k(A), N controlled rotations, the
-  reduction again. Both in the first version. Nothing on `archive` implements this
-  (`archive:src/angle.c` only classifies a classical θ, and is not carried over); it is new
-  work, composed from the integer kernels as §1.5 spells out. It owes, at design time: the
-  choice of N, the binary expansion of 1/π to the needed length, and the guard-width search
-  that makes k correctly rounded for all 2^64 inputs. Its test is classical: K against k(a)
-  from an independent high-precision reference, on sampled doubles.
+  reduction again. Composed from the integer kernels as §1.5 spells out; N = 53, the expansion
+  of 1/π and the guard width that makes k correctly rounded for all 2^64 inputs are in
+  `docs/ANGLE_LADDER.md`. Its test is classical: K against k(a) from an independent
+  high-precision reference, on sampled doubles.
 - **Memory bus (§1.10).** Classical address: direct access. Quantum address: log-depth
   QRAM with the fan-out decoder (depth 2q+1 against the bucket brigade's 3q, so the depth
   rule picks it). Design in `docs/QRAM.md`, gate lists in `docs/QRAM_CONSTRUCTION.md`. No access may fault: a HOST
   cell at an unreadable address reads 0, a store to an unwritable one makes the cell QUANTUM,
   and addresses wrap mod 2^64 (CR §2). The bus therefore probes host memory before touching it.
+  A quantum address reaches the registered objects only (`cqrt_qram_object`), at most 2^Q
+  cells in total; cells are also reachable by handle (`cqrt_cell_*`).
 - **Tape and abort (§1.11).** Tape alloc/fmt/write, abort, effect entries that are classical
   (performed at the call) or deferred output, and the INPUT rows that merge under a quantum
   predicate, length, stream or buffer address. The ABI requires every row and the
-  construction rules allow no declines; the INPUT merge rows are built after the rest.
+  construction rules allow no declines. Tape regions (`cqrt_keep_begin/end`, `cqrt_keep_<W>`)
+  give a region's rails back on every later run.
 - **Integer templates (§2.2–§2.8).** Arithmetic, bitwise, shifts, compare, select, integer
   casts, overflow, saturating, min/max, abs, bit counting. Each with its `_unc` and its
   literal shapes.
-- **Widths.** `i1 i6 i7 i8 i16 i17 i24 i31 i32 i48 i64 i80 i100 i128 i200`, from one list:
+- **Widths.** `i1 i3 i4 i5 i6 i7 i8 i10 i13 i14 i15 i16 i17 i24 i26 i28 i29 i31 i32 i33 i40 i43
+  i48 i50 i56 i63 i64 i80 i100 i112 i128 i200`, from one list (`include/cq_widths.h`):
   the test widths plus every integer width the lowered float library calls (ABI §2.12). A new
   width is one line.
 
@@ -88,8 +95,9 @@ Not ours:
 - Every floating-point template, the fp casts, `fneg`/`fabs`/`copysign` included: the
   compiler's lowered float library (§2.12).
 - Clones, the clone table, `__cq_alloc`, `__cq_mem`: the compiler's injection bundle.
-- Any gate backend other than the classical replay below. No simulator, no optimiser, no
-  error correction, no circuit object.
+- Gate backends beyond the three small ones shipped: the classical replay below, a trace
+  printer and a counter. No simulator, no optimiser, no circuit object. Error correction is the
+  separate executor `libqec_qir.a`; this library only offers a build ranked for it (below).
 
 ## Circuits
 
@@ -100,8 +108,11 @@ Not ours:
   choice is per width: a ripple circuit that is shallower at a small width wins there, a
   carry-lookahead or tree circuit wins where it is shallower. Depth is measured by the replay
   backend with all operands forced to qubits, and the chosen construction per (operation,
-  width) is recorded with its measured depth and its literature source, as `docs/QRAM.md`
-  does for the bus.
+  width) is recorded with its measured depth and its literature source in `docs/DEPTH.md`.
+- **Second ranking, `-DCQ_RANK=qec`.** On the surface-code executor cost follows the
+  T-consuming operations (`ccx`, `and__body`), so this build ships the construction with the
+  fewest of them, makes every Toffoli a temporary AND and bit-slices the qubit indices. Depth
+  stays the default.
 - From `archive` we carry the bit, the emitter, the pool, the handle table and, as a starting
   point, the integer kernels. Its sink vtable, fp kernels, QEC sink and proof/certificate
   machinery are not carried over.
@@ -113,13 +124,15 @@ Not ours:
   and replayed in reverse at `end` with rotation angles negated. Recording gates would be
   wrong, because an operation on classical bits emits no gate. Allocations, measurements, bus
   stores and effect entries are not recorded: the ABI requires them to take effect at the
-  call.
+  call. The exception is a bus store in an open tape region, which a `cq_invert` region undoes
+  on the same slot.
 
 ## Testing
 
 Classical arithmetic only. Rotations are never tested.
 
 - The replay backend is one bit per qubit: `x` flips, `cnot` XORs, `ccx` AND-XORs, `m` reads.
+  `and__body` aborts unless its target reads 0, `and__adj` unless it reads a AND b.
   `ry`, `ry__ctl` and `rz` do nothing; tests call `cqrt_ry_<W>(h, 0.0)` only to force qubits.
 - Each operation and width: at most 1000 seeded samples of classical inputs, the measured
   result compared with the C operation (CR §2 totalization for the partial ones).
@@ -130,14 +143,15 @@ Classical arithmetic only. Rotations are never tested.
 
 ## Deliverables
 
-`libcq_backend.a`, `libcq_gates_replay.a` and the test suite. C11, CMake. The one backend archive
+`libcq_backend.a`, the three gate backends `libcq_gates_replay.a`, `libcq_gates_trace.a` and
+`libcq_gates_count.a`, and the test suite. C11, CMake. The one backend archive
 replaces the two (`libcq_templates.a`, `libcq_runtime.a`) the ABI used to name; user decision
 2026-11-18.
 
 ## Done when
 
 1. A program that calls only ABI symbols links against `libcq_backend.a` plus any definition
-   of the seven operations (user decision 2026-11-18: one archive, not the ABI's two).
+   of the nine operations (user decision 2026-11-18: one archive, not the ABI's two).
 2. Every in-scope symbol at every listed width passes its sampled test, forced-quantum and
    all-classical.
 3. All-classical programs emit no gate.
@@ -145,5 +159,8 @@ replaces the two (`libcq_templates.a`, `libcq_runtime.a`) the ABI used to name; 
 5. Every integer operation has its depth table: the candidates measured per width, the
    shallowest shipped.
 
-Backend configuration, fixed at build time: the ladder precision N (chosen when the reduction
-circuit is designed), the input bound K2 (default 4096), the cap on quantum address bits.
+Backend configuration, fixed at build time: the ladder precision N (`CQ_LADDER_N`, default 53),
+the input bound K2 (`CQ_K2`, default 4096), the ranking (`CQ_RANK`, default `depth`) and the
+lanes per bit position of the sliced indices (`CQ_SLICE_LANES`, default 8). The cap Q on quantum
+address bits is a run-time setting: the environment variable `CQ_MAX_QADDR_BITS` (0..24,
+default 22).

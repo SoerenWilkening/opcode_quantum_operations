@@ -422,7 +422,7 @@ static void capture(event *e) {
         } else if (op == 'v' || op == 'V') {
             void *p = cap_fmt(k, op == 'V');
             field *ap = fld(e, k + 1);
-            if (fq(ap)) die("a deferred v-form's va_list pointer that is a quantum rail: not defined by ABI §1.11 (opcode_quantum_operations-kmgy.43)", e->text);
+            if (fq(ap)) die("a deferred v-form's va_list pointer that is a quantum rail: not defined by ABI §1.11", e->text);
             if (fval(ap)) {
                 valist src;
                 rd_va(fval(ap), &src);

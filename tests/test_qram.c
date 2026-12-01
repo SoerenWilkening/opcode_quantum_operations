@@ -16,6 +16,7 @@
 #include "cq_bus.h"
 #include "cq_config.h"
 #include "cq_replay.h"
+#include "harness.h"
 
 static uint32_t M;
 static uint8_t *H;           /* host memory the reachable sets fall in, HSIZE-aligned */
@@ -66,14 +67,6 @@ static uint32_t prep(uint64_t v, uint32_t w, int quantum) {
         cq_replay_set_bit(b[i].q, (int)(v >> i & 1));
     }
     return h;
-}
-/* Every qubit in the pool's free list reads 0. */
-static void pool_clean(void) {
-    uint32_t n = cq_pool_minted() - cq_pool_live(), *q = malloc((n + 1) * sizeof *q);
-    assert(q);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-    free(q);
 }
 
 /* ---- One case: the address rail, its reachable cells and their model. */
@@ -214,7 +207,7 @@ static uint32_t run(kase *k, const fns *f, int op, uint32_t av, int ctl, int for
 
     /* Ancillae: the free list reads 0, and the live count grew by exactly the qubits now held by
      * the cells, h and the tape slot. */
-    pool_clean();
+    hx_pool_clean();
     uint32_t hq1 = nq(cq_rail_bits((int32_t)h), W), sq = slot ? nq(cq_rail_bits((int32_t)slot), 8 * S) : 0;
     assert(cq_pool_live() - live0 == cells_q(k) - cq0 + hq1 - hq0 + sq);
     /* The address rail and the control are unchanged. */
@@ -259,7 +252,7 @@ static uint32_t run(kase *k, const fns *f, int op, uint32_t av, int ctl, int for
     if (op == CQ_BUS_LOAD) {   /* the _unc clears h, ancillae back again */
         if (ctl) f->uncc(h, c, M, k->r); else f->unc(h, M, k->r);
         assert(peek(h) == 0);
-        pool_clean();
+        hx_pool_clean();
         check_cells(k);
     }
     cqrt_free(h);
@@ -379,7 +372,7 @@ static void invert(void) {
         uint32_t g = cqrt_qram_load_i16(M, k.r);
         cqrt_invert_begin(); cqrt_qram_load_i16_unc(g, M, k.r); cqrt_invert_end();
         assert(peek(g) == 0);
-        pool_clean();
+        hx_pool_clean();
         for (uint32_t u = 0; u < k.nc; u++) k.cqm[u] = 1;   /* the swaps made every reachable cell QUANTUM */
         check_cells(&k);
         cqrt_free(g); cqrt_free(h);
@@ -389,6 +382,7 @@ static void invert(void) {
 }
 
 int main(void) {
+    cq_rank_set(CQ_RANK_DEPTH);   /* the gate counts and depths below are the default ranking's */
     for (unsigned t = 0; t < sizeof T / sizeof *T; t++) T[t].bits = TW[t];
     M = cqrt_qram_alloc_i8(0);
     uint8_t *m = mmap(NULL, 2 * HSIZE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);

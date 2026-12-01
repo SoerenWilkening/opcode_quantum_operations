@@ -21,6 +21,7 @@
 #include "cq_config.h"
 #include "cq_template.h"
 #include "cq_replay.h"
+#include "harness.h"
 
 static uint32_t M;
 static uint8_t *H;
@@ -83,13 +84,6 @@ static uint32_t qrail(uint64_t v, uint32_t lo, uint32_t hi) {
     cq_bit *b = cq_rail_bits((int32_t)h);
     for (uint32_t i = lo; i < hi; i++) { b[i] = cq_bit_const(0); cq_get_qubit(&b[i]); cq_replay_set_bit(b[i].q, (int)(v >> i & 1)); }
     return h;
-}
-static void pool_clean(void) {   /* every qubit in the free list reads 0 */
-    uint32_t n = cq_pool_minted() - cq_pool_live(), *q = malloc((n + 1) * sizeof *q);
-    assert(q);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-    free(q);
 }
 static uint64_t new_block(uint64_t *s) {
     assert((nblk + 1) * BLK <= HSIZE);
@@ -178,7 +172,7 @@ static void run(const kase *k, const fns *f, int op, int j, uint64_t o, int ctl,
 
     /* Ancillae: the free list reads 0; the live count grew by exactly the qubits now in the cells,
      * h and the tape slot. The address and the control unchanged. */
-    pool_clean();
+    hx_pool_clean();
     uint32_t hq1 = nq(cq_rail_bits((int32_t)h), W), sq = slot ? nq(cq_rail_bits((int32_t)slot), 8 * S) : 0;
     assert(cq_pool_live() - live0 == win_q() - cq0 + hq1 - hq0 + sq);
     for (uint32_t i = 0; i < 64; i++) assert(ab[i].kind == a0[i].kind && ab[i].q == a0[i].q);
@@ -210,7 +204,7 @@ static void run(const kase *k, const fns *f, int op, int j, uint64_t o, int ctl,
         if (ctl) f->uncc(h, c, M, a); else f->unc(h, M, a);
         assert(peek(h) == 0 && nq(hb, W) == hq1);
         for (uint32_t i = 64; i < W; i++) assert(!bitval(hb[i]));
-        pool_clean();
+        hx_pool_clean();
     }
     assert(cq_replay_gates_of(CQ_G_M) == 0);   /* nothing measured, ancillae included */
     cqrt_free(h);
@@ -388,7 +382,7 @@ static void problem(uint32_t N) {
         cqrt_qram_load_i64_unc(v, M, p);
         cqrt_qram_load_i64_unc(p, M, a);
         assert(!peek(v) && !peek(p));
-        pool_clean();
+        hx_pool_clean();
         assert(cq_pool_live() == live + nq(cq_rail_bits((int32_t)p), 64) + nq(cq_rail_bits((int32_t)v), 64));
         assert(cq_replay_gates_of(CQ_G_M) == 0);
         cqrt_free(v); cqrt_free(p); cqrt_free(a); cqrt_free(sh); cqrt_free(idx);
@@ -414,6 +408,7 @@ static void strict(void) {
 }
 
 int main(void) {
+    cq_rank_set(CQ_RANK_DEPTH);   /* the gate counts and depths below are the default ranking's */
     M = cqrt_qram_alloc_i8(0);
     uint8_t *m = mmap(NULL, 2 * HSIZE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
     assert(m != MAP_FAILED);

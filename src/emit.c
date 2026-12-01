@@ -104,6 +104,10 @@ static cq_bit released(int v, uint32_t q) { return (cq_bit){ (uint8_t)(v ? CQ_BI
 
 uint32_t cq_pool_live(void)   { return minted - n_free; }
 uint32_t cq_pool_minted(void) { return minted; }
+void cq_pool_each_free(void (*f)(uint32_t q)) {
+    if (cq_rank != CQ_RANK_QEC) { for (uint32_t i = 0; i < n_free; i++) f(stack[i]); return; }
+    for (uint32_t p = 0; p < P; p++) for (uint32_t q = head[p]; q; q = nxt[q - 1]) f(q - 1);
+}
 
 /* ---- Gate stamps (the derivation note, cq_rt.h): gate k stamps its target qubit with k. */
 static uint64_t n_gates;

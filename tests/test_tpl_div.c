@@ -70,14 +70,6 @@ static hx_val ref(int op, const hx_val *a, uint32_t w) {
     return r;
 }
 
-/* Every qubit in the pool's free list reads 0: the kernel's ancillae came back clean. */
-static void clean(void) {
-    uint32_t n = cq_pool_minted() - cq_pool_live(), *q = malloc((n + 1) * sizeof *q);
-    assert(q);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-    free(q);
-}
 
 /* A literal from a sample value, with garbage above bit w (only the low w bits may be read). */
 #define LITN_(bits, v) ((CQRT_UINT(bits))(hx_u128(v) | ((bits) < 128 ? ~(unsigned __int128)0 << ((bits) % 128) : 0)))
@@ -88,8 +80,8 @@ static void clean(void) {
  * FWD and UNC spell one shape's call; UNC writes to dst. */
 #define SHAPE_(tag, bits, OPN, FWD, UNC, N) \
     static void f_##tag(int32_t o, const int32_t *a, uint32_t w) { \
-        (void)w; (void)a; uint32_t r = FWD; clean(); cq_copy(0, 0, r, (uint32_t)o, bits); \
-        { uint32_t dst = r; UNC; } cqrt_free(r); clean(); } \
+        (void)w; (void)a; uint32_t r = FWD; hx_pool_clean(); cq_copy(0, 0, r, (uint32_t)o, bits); \
+        { uint32_t dst = r; UNC; } cqrt_free(r); hx_pool_clean(); } \
     static void u_##tag(int32_t o, const int32_t *a, uint32_t w) { (void)w; (void)a; uint32_t dst = (uint32_t)o; UNC; } \
     static hx_val r_##tag(const hx_val *a, uint32_t w) { return ref(OPN, a, w); } \
     static void c_##tag(void) { const hx_op h = { #tag, 2, 0, f_##tag, (bits) <= 32 ? u_##tag : NULL, r_##tag }; \
@@ -139,7 +131,7 @@ static uint32_t rail(hx_val v, uint32_t w, int quantum) {
 typedef uint32_t (*bin_fn)(uint32_t, uint32_t);
 static void pin1(bin_fn f, int op, uint32_t w, hx_val x, hx_val y, int alias) {
     uint32_t base = cq_pool_live(), a = rail(x, w, 1), b = alias ? a : rail(y, w, 1), o = f(a, b);
-    clean();
+    hx_pool_clean();
     hx_val args[2] = { x, alias ? x : y }, got = hx_from_rail((int32_t)o), want = ref(op, args, w);
     if (!hx_eq(got, want)) { fprintf(stderr, "pinned op %d i%u: 0x%llx / 0x%llx\n", op, w, (unsigned long long)x.l[0], (unsigned long long)y.l[0]); abort(); }
     assert(hx_eq(hx_from_rail((int32_t)a), x) && (alias || hx_eq(hx_from_rail((int32_t)b), y)));
@@ -204,7 +196,7 @@ static void recip1(int op, uint32_t w, hx_val x, hx_val y, int quantum) {
     uint64_t g0 = cq_replay_gates();
     int32_t h[2] = { (int32_t)rail(x, w, quantum), (int32_t)rail(y, w, quantum) }, o = cq_rail_alloc(w, NULL);
     recip_k[op](o, h, w);
-    if (quantum) clean();
+    if (quantum) hx_pool_clean();
     else assert(cq_replay_gates() == g0 && cq_pool_live() == base);
     hx_val args[2] = { x, y }, got = hx_from_rail(o), want = ref(op, args, w);
     if (!hx_eq(got, want)) {
@@ -242,7 +234,7 @@ static void recip_pairs(uint32_t w, int quantum, unsigned nv) {
 }
 #define RECIP_REF_(OPN) static hx_val rr_##OPN(const hx_val *a, uint32_t w) { return ref(OPN, a, w); }
 RECIP_REF_(UDIV) RECIP_REF_(UREM) RECIP_REF_(SDIV) RECIP_REF_(SREM)
-/* The widths in (lo, hi]: main() runs them narrow to wide, as clean() walks the whole pool, which the wide calls grow. */
+/* The widths in (lo, hi]: main() runs them narrow to wide, as hx_pool_clean() walks the whole pool, which the wide calls grow. */
 static void recip_check(uint32_t lo, uint32_t hi) {
     for (uint32_t w = 1; w <= 6 && !lo; w++)
         for (int op = 0; op < 4; op++)
@@ -309,7 +301,7 @@ int main(void) {
         assert(cq_pool_live() == base);
     }
 
-    /* Narrow widths first: clean() walks the whole pool, which the wide calls grow. */
+    /* Narrow widths first: hx_pool_clean() walks the whole pool, which the wide calls grow. */
     static const uint32_t phase[] = { 0, 16, 64, 200 };
     for (int ph = 0; ph < 3; ph++) {
         uint32_t lo = phase[ph], hi = phase[ph + 1];

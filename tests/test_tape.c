@@ -444,7 +444,7 @@ static void capture_tests(void) {
         expect(s_cap_fmt_qaddr, "capture: format at an address rail", 0, w);
     }
     expect(s_cap_va_bytes_q, "capture: va_list bytes QUANTUM", 0, "live\nV vs 5\n");
-    expect_abort(s_gap_va_ptr, "capture: va_list pointer a rail (ABI open)", "deferred v-form's va_list pointer that is a quantum rail: not defined by ABI §1.11 (opcode_quantum_operations-kmgy.43)");
+    expect_abort(s_gap_va_ptr, "capture: va_list pointer a rail (ABI open)", "deferred v-form's va_list pointer that is a quantum rail: not defined by ABI §1.11");
     expect_abort(s_positional, "Limits: positional %n$", "positional %n$ conversions" LIM);
     expect_abort(s_stack17, "Limits: more than 16 stack slots", "a host call with more than 16 stack slots of arguments" LIM);
 }

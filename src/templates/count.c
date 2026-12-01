@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.8 ctpop, ctlz, cttz (kmgy.16). Declarations: include/cq_template.h. */
+/* BACKEND_ABI §2.8 ctpop, ctlz, cttz. Declarations: include/cq_template.h. */
 #include "cq_template.h"
 #include "tpl.h"
 

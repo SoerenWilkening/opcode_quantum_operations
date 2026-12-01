@@ -61,14 +61,6 @@ static hx_val ref(int op, const hx_val *a, uint32_t w) {
     return r;
 }
 
-/* Every qubit in the pool's free list reads 0: the kernel's ancillae came back clean. */
-static void clean(void) {
-    uint32_t n = cq_pool_minted() - cq_pool_live(), *q = malloc((n ? n : 1) * sizeof *q);
-    assert(q);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-    free(q);
-}
 
 /* A literal from a sample value, with garbage above bit w (only the low w bits may be read). */
 #define LITN_(bits, v) ((CQRT_UINT(bits))(hx_u128(v) | ((bits) < 128 ? ~(unsigned __int128)0 << ((bits) % 128) : 0)))
@@ -117,8 +109,8 @@ static void directed(const hx_op *h, uint32_t w, int quantum, unsigned npairs) {
  * at every width, quantum all up to i16 and the first two above. */
 #define SHAPE_(tag, ow, owb, bits, OPN, FWD, UNC, N) \
     static void f_##tag(int32_t o, const int32_t *a, uint32_t w) { \
-        (void)w; (void)a; uint32_t r = FWD; clean(); cqrt_copy_##ow(r, (uint32_t)o); \
-        { uint32_t dst = r; UNC; } cqrt_free(r); clean(); } \
+        (void)w; (void)a; uint32_t r = FWD; hx_pool_clean(); cqrt_copy_##ow(r, (uint32_t)o); \
+        { uint32_t dst = r; UNC; } cqrt_free(r); hx_pool_clean(); } \
     static void u_##tag(int32_t o, const int32_t *a, uint32_t w) { (void)w; (void)a; uint32_t dst = (uint32_t)o; UNC; } \
     static hx_val r_##tag(const hx_val *a, uint32_t w) { return ref(OPN, a, w); } \
     static void c_##tag(void) { const hx_op h = { #tag, 2, owb, f_##tag, u_##tag, r_##tag }; \
@@ -206,7 +198,7 @@ static void window(int kind, uint32_t nx, uint32_t ny, int sgn, int yq, uint32_t
         if (got != (int)(P >> (lo + k) & 1)) { fprintf(stderr, "cq_mul kind %d %ux%u sgn %d bit %u\n", kind, nx, ny, sgn, lo + k); abort(); }
     }
     cq_tape_undo(&t);
-    clean();
+    hx_pool_clean();
     for (uint32_t i = 0; i < nx; i++) { assert(cq_replay_get_bit(x[i].q) == (int)(xv >> i & 1)); cq_reset_bit(&x[i]); }
     for (uint32_t j = 0; j < ny && yq; j++) cq_reset_bit(&y[j]);
 }
@@ -245,7 +237,7 @@ int main(void) {
             uint64_t g1 = cq_replay_gates(); uint32_t d1 = cq_replay_depth(), q1 = cq_replay_qubits();
             printf("mul_i32 by 0x%llx: bare %u / %llu / %u, _hl %u / %llu / %u (depth / gates / qubits)\n",
                    (unsigned long long)L[k].lit, d2, (unsigned long long)g2, q2, d1, (unsigned long long)g1, q1);
-            assert(g1 < g2 && q1 < q2 && d1 <= d2);
+            assert(g1 < g2 && q1 < q2 && (d1 <= d2 || cq_rank != CQ_RANK_DEPTH));   /* sliced indices: the literal form can be deeper */
             assert(k || (g1 * 4 < g2 && q1 * 4 < q2));   /* two set bits: two rows of wires */
             assert((uint32_t)cqrt_measure_i32(t) == (uint32_t)(0x12345678u * (uint32_t)L[k].lit));
             cqrt_free(t); cqrt_free(a);

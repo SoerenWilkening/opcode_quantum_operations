@@ -186,3 +186,8 @@ void hx_check_all(const hx_op *op) {
     CQ_WIDTHS(X)
 #undef X
 }
+
+static void reads0(uint32_t q) {
+    if (cq_replay_get_bit(q)) { fprintf(stderr, "hx_pool_clean: free qubit %u reads 1\n", q); abort(); }
+}
+void hx_pool_clean(void) { cq_pool_each_free(reads0); }

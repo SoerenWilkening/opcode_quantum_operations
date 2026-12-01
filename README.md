@@ -29,7 +29,7 @@ which lives in its own repository ([below](#quantum-error-correction)).
 
 The repository is independent of CQ_lang: it vendors nothing from it and builds without it.
 Scope and goals are in [NORTH_STAR.md](NORTH_STAR.md); what is verified and what is not is in
-[docs/COMPLETENESS.md](docs/COMPLETENESS.md).
+[docs/COMPLETENESS.md](docs/COMPLETENESS.md). Licence: [Apache-2.0](LICENSE).
 
 ## Build
 
@@ -38,7 +38,7 @@ Requirements: a C11 compiler and CMake 3.20 or newer. Nothing else.
 ```sh
 cmake -S . -B build
 cmake --build build -j
-ctest --test-dir build -j4        # optional, about 6 minutes (the depth test alone about 5.5)
+ctest --test-dir build -j4        # optional, about 10 minutes (the depth and tpl_div tests take about 9 each)
 ```
 
 This produces four static archives in `build/`:

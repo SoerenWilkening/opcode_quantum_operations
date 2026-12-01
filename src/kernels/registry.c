@@ -68,7 +68,7 @@ static const cq_kernel xor_[] = { { "cx_cx", cq_k_xor, NULL, BITWISE_SRC("CX(a_i
     { "barrel_fanout", cq_k_##op##_barrel_fan, NULL, SHIFT_SRC "Each stage's control bit first copied to one bit per mux (up to the last with an input that is not a classical zero) by a CX " \
       "doubling tree (the standard fan-out, cf. Moore & Nilsson, arXiv:quant-ph/9808027), as is ashr's sign." }, \
     { "barrel_fanout_fold", cq_k_##op##_barrel_fold, NULL, "As barrel_fanout, with another r = k mod W at a W that is no power " \
-      "of two (kmgy.32, ours): W = V 2^t, V odd, r keeps the low t bits of k and r >> t = (k >> t) mod V; a bit of weight 2^b " \
+      "of two (ours): W = V 2^t, V odd, r keeps the low t bits of k and r >> t = (k >> t) mod V; a bit of weight 2^b " \
       "moves to 2^(b mod P) (2^P = 1 mod V) or the 1-bits of 2^b mod V, a Wallace tree to two rows, the rows fold again while " \
       "the bound shrinks, one lookahead add (cq_adder), then s - qV for every q at once (lookahead subtractions) and a " \
       "one-hot select on the flags [s >= qV]." }, };
@@ -99,7 +99,7 @@ SHIFT_CANDS_(fshr)
       "Goldschmidt's division algorithm, JCSS 70 (2005); neither read here), ours on the tape: b normalised by a " \
       "one-hot shift from its leading-zero count (a shifted alike), seed x0 = 3 - 2d or 15/16 of it (|E| <= 1/8 or about " \
       "1/16, E = d x0 - 1), E squared k times beside the numerator chain A x0 (1 - E)(1 + E^2)... on the Dadda tree " \
-      "multiplier (kmgy.11), k least with p 2^k >= W + 1 (p = 3 or 4 bits of the seed, whichever needs fewer), 6 guard " \
+      "multiplier, k least with p 2^k >= W + 1 (p = 3 or 4 bits of the seed, whichever needs fewer), 6 guard " \
       "bits; q~ is q - 1 or q (every rounding is down), then P = q~ b and one adder level (carry-save r0 - b) picks q~ " \
       "or q~ + 1; signed forms by the same magnitude wrapper. Error bound in src/kernels/div.c." }, \
     { "restoring_ripple_and", cq_k_##name##_ripple_and, NULL, DIV_SRC "Every adder the AND-based ripple adder (add's ripple_and)." }, };
@@ -149,7 +149,7 @@ MUL_CANDS_(smul_overflow, "; the 2W columns, o ^= OR over W-1 <= i < 2W-1 of p_i
     { "tree", cq_k_icmp_##p##_tree, NULL, "XNOR per bit as chain, then a balanced CCX AND tree, depth ceil(log2 W): ours" CMP_TAPE },
 #define CMP_ORD_CANDS_(p) \
     { "ripple", cq_k_icmp_##p##_ripple, NULL, "BACKEND_ABI §2.4 Impl. (BJ lower_ult!, not read): the carry out of a + ~b + 1 " \
-      "by the ripple adder (kmgy.10), carry only, no sum bits; ult is its complement, slt also XORs both sign bits in" CMP_TAPE }, \
+      "by the ripple adder, carry only, no sum bits; ult is its complement, slt also XORs both sign bits in" CMP_TAPE }, \
     { "lookahead", cq_k_icmp_##p##_lookahead, NULL, "As ripple with the Draper-Kutin-Rains-Svore lookahead adder " \
       "(arXiv:quant-ph/0406142), carry out only" CMP_TAPE }, \
     { "tree", cq_k_icmp_##p##_tree, NULL, "Comparator tree, ours: per bit lt_i = ~a_i b_i and eq_i = XNOR, nodes combined by " \
@@ -180,7 +180,7 @@ static const cq_kernel select_[] = {
     { "ripple_and", cq_k_##name##_ripple_and, NULL, MINMAX_SRC "ripple_and" MINMAX_SEL CMP_TAPE }, \
     { "ripple_and_fanout", cq_k_##name##_ripple_and_fanout, NULL, MINMAX_SRC "ripple_and" MINMAX_SEL ", f fanned out" CMP_TAPE }, };
 CQ_MINMAX_OPS(MINMAX_CANDS_)
-#define ABS_SRC "Conditional negate (a ^ s) + s, s the sign bit: x = a ^ s in scratch, then the adder (kmgy.10) adds s as its " \
+#define ABS_SRC "Conditional negate (a ^ s) + s, s the sign bit: x = a ^ s in scratch, then the adder adds s as its " \
     "carry-in to x + 0; BACKEND_ABI §2.7 Impl. builds select(a >=s 0, a, 0 - a), this needs no compare or select"
 static const cq_kernel abs_[] = {
     { "ripple", cq_k_abs_ripple, NULL, ABS_SRC ", ripple adder, s drives every XOR" CMP_TAPE },
@@ -246,7 +246,7 @@ const cq_kernel_op cq_kernel_ops[CQ_KOP_COUNT] = {
     ARITH_OP_(usub_sat, "o ^= max(a - b, 0): difference AND the fanned-out carry (ABI §2.7)."),
     ARITH_OP_(ssub_sat, "o ^= a - b clamped to the signed range (ABI §2.7)."),
     [CQ_KOP_PARITY] = { "parity",
-        "o (i1) ^= XOR of all bits of a. Demo operation of the depth tooling (kmgy.9), not an ABI template.",
+        "o (i1) ^= XOR of all bits of a. Demo operation of the depth tooling, not an ABI template.",
         1, 1, CANDS(parity), 0, 0 },
     [CQ_KOP_BSWAP] = { "bswap",
         "o ^= a with its W/8 bytes reversed (ABI §2.8; W a multiple of 16 only).", 1, 0, CANDS(bswap), 16, 0 },

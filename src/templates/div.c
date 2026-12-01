@@ -1,4 +1,4 @@
-/* BACKEND_ABI §2.2 udiv, urem, sdiv, srem (kmgy.12), every shape. Declarations: include/cq_template.h. */
+/* BACKEND_ABI §2.2 udiv, urem, sdiv, srem, every shape. Declarations: include/cq_template.h. */
 #include "cq_template.h"
 #include "tpl.h"
 

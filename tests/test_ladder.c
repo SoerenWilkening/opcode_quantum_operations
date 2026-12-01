@@ -28,14 +28,6 @@ static void force_mask(int32_t h, uint64_t mask) {
     cq_bit *b = cq_rail_bits(h);
     for (uint32_t i = 0; i < cq_rail_width(h); i++) if (mask >> i & 1) cq_get_qubit(&b[i]);
 }
-/* Every qubit in the pool's free list reads 0: the ancillae came back clean. */
-static void clean(void) {
-    uint32_t n = cq_pool_minted() - cq_pool_live(), *q = malloc((n + 1) * sizeof *q);
-    assert(q);
-    for (uint32_t i = 0; i < n; i++) { q[i] = cq_pool_take(); assert(!cq_replay_get_bit(q[i])); }
-    while (n) cq_pool_give(q[--n]);
-    free(q);
-}
 
 /* K by the circuit, A's bits in mask forced to qubits: o ^= K, the tape undone (the second reduction).
  * Checks A unchanged, the pool balanced and every freed qubit 0; returns K, the reduction's cost in st
@@ -58,7 +50,7 @@ static uint64_t reduce(int kind, uint64_t a, uint64_t mask, int s, hx_stats *st)
     assert(hx_from_rail(A).l[0] == a);
     cq_rail_free(A); cq_rail_free(o);
     assert(cq_pool_live() == live);
-    clean();
+    hx_pool_clean();
     return K;
 }
 
@@ -149,7 +141,7 @@ static void ry_forms(const char *name, uint32_t w, ryq_fn ryq, ryqc_fn ryqc, uin
             assert(hx_from_rail(c).l[0] == (uint64_t)(mode >= 2));
             cq_rail_free(A); cq_rail_free(h); cq_rail_free(c);
             assert(cq_pool_live() == live);
-            clean();
+            hx_pool_clean();
         }
 }
 
@@ -176,7 +168,7 @@ static void rz_forms(uint64_t red_gates) {
             assert(hx_from_rail(A).l[0] == a && hx_from_rail(c).l[0] == (uint64_t)(mode >= 2));
             cq_rail_free(A); cq_rail_free(c);
             assert(cq_pool_live() == live);
-            clean();
+            hx_pool_clean();
         }
 }
 
@@ -204,7 +196,7 @@ static void invert_pair(void) {
         assert(hx_from_rail(A).l[0] == 0x401921fb54442d18ull && hx_from_rail(h).l[0] == 0x5a && hx_from_rail(c).l[0] == 1);
         cq_rail_free(A); cq_rail_free(h); cq_rail_free(c);
         assert(cq_pool_live() == live);
-        clean();
+        hx_pool_clean();
     }
     printf("X; invert{X} and invert{X}; X: identity, calls reversed, angles negated\n");
 }

@@ -278,6 +278,11 @@ static void table(FILE *md, const cq_kernel_op *o, depth_cell cell[][CQ_NWIDTHS]
     }
 }
 
+static int ends(const char *s, const char *tail) {
+    size_t n = strlen(s), m = strlen(tail);
+    return n >= m && !strcmp(s + n - m, tail);
+}
+
 int depth_generate(FILE *cf, FILE *md, uint8_t choices[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS]) {
     static depth_cell cell[CQ_RANKS][DEPTH_MAX_CAND][CQ_NWIDTHS];
     static uint8_t choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS];
@@ -321,12 +326,12 @@ int depth_generate(FILE *cf, FILE *md, uint8_t choices[CQ_RANKS][CQ_KOP_COUNT][C
     for (int op = 0; op < CQ_KOP_COUNT; op++) {
         const cq_kernel_op *o = &cq_kernel_ops[op];
         if (!ref_of[op]) { fprintf(stderr, "depth: %s has no reference in tools/depth.c\n", o->name); rc = -1; }
-        else if (depth_measure(o, ref_of[op], cell[CQ_RANK_DEPTH], choice[CQ_RANK_DEPTH][op])) rc = -1;
+        else if (memset(cell[CQ_RANK_DEPTH], 0, sizeof cell[CQ_RANK_DEPTH]), depth_measure(o, ref_of[op], cell[CQ_RANK_DEPTH], choice[CQ_RANK_DEPTH][op])) rc = -1;
         if (rc) continue;
         for (int wi = 0; o != add && wi < CQ_NWIDTHS; wi++) {   /* derived: the candidate named after add's QEC choice */
             const char *name = add->cand[choice[CQ_RANK_QEC][CQ_KOP_ADD][wi]].name;
-            int c = 0;
-            while (c < o->ncand && !(strstr(o->cand[c].name, name) && cell[CQ_RANK_DEPTH][c][wi].ok)) c++;
+            int c = 0;   /* its name, or a name that ends in it (restoring_ripple_and) */
+            while (c < o->ncand && !(ends(o->cand[c].name, name) && cell[CQ_RANK_DEPTH][c][wi].ok)) c++;
             choice[CQ_RANK_QEC][op][wi] = c < o->ncand ? (uint8_t)c : choice[CQ_RANK_DEPTH][op][wi];
         }
         fprintf(md, "\n## %s\n\n%s\n\n", o->name, o->what);
