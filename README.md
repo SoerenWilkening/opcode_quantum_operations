@@ -179,7 +179,8 @@ ladder use it through the shipped adder, all derived from add's result. Every To
 work bit followed by one CNOT), and qubit indices are bit-sliced: bit i of every value and the work
 bits used there get neighbouring indices (`CQ_SLICE_LANES` of them per bit position, default 8; a
 position that needs more takes the nearest unused indices above), so
-operations on different bit positions can overlap. The indices are then no longer dense:
+operations on different bit positions can overlap. Operations on different values overlap too while
+their bit positions have indices left: a work bit is reused only where that makes nothing wait. The indices are then no longer dense:
 `QEC_LOGICAL_QUBITS` must exceed the highest index used, not the `qubits` count.
 
 Measured with a local example, an addition on a superposition (88 logical gates, 29 qubits; `examples/` is

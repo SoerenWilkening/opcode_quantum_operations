@@ -46,19 +46,32 @@ int cq_rank = CQ_RANK;
 /* Per index: home, and nxt, the free list of its home block (index + 1, 0: empty). Per block, nb of them: the
  * list's head, the lanes minted, and up, a block above with every block in between full (union-find). */
 static uint32_t *nxt, *home, *head, *lanes, *up, nb;
+/* Per index, sliced: the layer of its last gate, each gate one past the latest of its qubits (the count
+ * backend's depth). A bit that takes a freed qubit whose layer is past its controls' waits for whatever used
+ * that qubit, so operations on disjoint rails would run one after the other (two 8 bit adds: depth 75, one:
+ * 39). So a bit that controls force, or the work bit of a Toffoli, takes a freed qubit of its block that is no
+ * later than its controls; with none, a new one while its block has an index left (never a spill: the extra
+ * qubits fill holes the slicing leaves, none lies past its block), else the last freed. A bit no control forces
+ * takes the last freed. shortcut: only the first SCAN of a block's free list are looked at. */
+enum { SCAN = 8 };
+static uint64_t *lay;
+static uint32_t cap_lay;
 static uint32_t block(uint32_t q) { return cq_rank == CQ_RANK_QEC ? home[q] : 0; }   /* the dense pool has none */
 
 void cq_rank_set(int rank) {
     if (minted != n_free) die("rank change while qubits are taken");
     for (uint32_t p = 0; p < nb; p++) { head[p] = lanes[p] = 0; up[p] = p + 1; }
     for (uint32_t q = 0; q < cap; q++) is_free[q] = 1;
+    for (uint32_t q = 0; q < cap_lay; q++) lay[q] = 0;
     n_free = minted = 0;
     cq_rank = rank;
 }
 
-static uint32_t take_sliced(uint32_t p) {
-    uint32_t q = p < nb ? head[p] : 0;
-    if (q--) { head[p] = nxt[q]; n_free--; }
+static uint32_t take_sliced(uint32_t p, uint64_t by) {   /* by: the layer of the controls, UINT64_MAX: none */
+    uint32_t q = 0, *at = p < nb ? &head[p] : &q;
+    for (int k = 0; *at && lay[*at - 1] > by && k < SCAN; k++) at = &nxt[*at - 1];
+    if (*at && lay[*at - 1] > by && lanes[p] == S) at = &head[p];
+    if (*at && (lay[*at - 1] <= by || lanes[p] == S)) { q = *at - 1; *at = nxt[q]; n_free--; }
     else {
         uint32_t r = p, c = cap ? cap : 64;
         while (r < nb && lanes[r] == S) r = up[r];
@@ -70,7 +83,8 @@ static uint32_t take_sliced(uint32_t p) {
             uint32_t n = c / S + 1;
             nxt = realloc(nxt, c * sizeof *nxt); home = realloc(home, c * sizeof *home);
             head = realloc(head, n * sizeof *head); lanes = realloc(lanes, n * sizeof *lanes); up = realloc(up, n * sizeof *up);
-            if (!nxt || !home || !head || !lanes || !up) die("out of memory");
+            if (!nxt || !home || !head || !lanes || !up || !(lay = realloc(lay, c * sizeof *lay))) die("out of memory");
+            for (; cap_lay < c; cap_lay++) lay[cap_lay] = 0;
             for (; nb < n; nb++) { head[nb] = lanes[nb] = 0; up[nb] = nb + 1; }
         }
         if (c > cap) {
@@ -86,8 +100,8 @@ static uint32_t take_sliced(uint32_t p) {
     return q;
 }
 
-static uint32_t take(uint32_t p) {
-    if (cq_rank == CQ_RANK_QEC) return take_sliced(p);
+static uint32_t take(uint32_t p, uint64_t by) {
+    if (cq_rank == CQ_RANK_QEC) return take_sliced(p, by);
     if (n_free > AHEAD) soon(stack[n_free - 1 - AHEAD]);
     if (n_free) { uint32_t q = stack[--n_free]; is_free[q] = 0; return q; }
     if (minted == cap) {
@@ -100,7 +114,7 @@ static uint32_t take(uint32_t p) {
     is_free[minted] = 0;
     return minted++;
 }
-uint32_t cq_pool_take(void) { return take(0); }
+uint32_t cq_pool_take(void) { return take(0, UINT64_MAX); }
 
 void cq_pool_give(uint32_t q) {
     if (q >= (cq_rank == CQ_RANK_QEC ? cap : minted) || is_free[q]) die("release of a qubit that is not taken");
@@ -133,6 +147,12 @@ static uint32_t stamp(uint32_t q) {
     return q;
 }
 uint64_t cq_gate_stamp(void) { return n_gates; }
+static uint64_t layer(uint32_t q) { return cq_rank == CQ_RANK_QEC ? lay[q] : 0; }
+static void tick(uint32_t a, uint32_t b, uint32_t t) {   /* a gate on a, b and t; fewer qubits: repeat one */
+    if (cq_rank != CQ_RANK_QEC) return;
+    uint64_t l = lay[a] > lay[b] ? lay[a] : lay[b];
+    lay[a] = lay[b] = lay[t] = (l > lay[t] ? l : lay[t]) + 1;
+}
 uint64_t cq_qubit_stamp(uint32_t q) { return q < cap_last ? last[q] : 0; }
 
 /* ---- Emitter */
@@ -140,24 +160,25 @@ static int same(const cq_bit *a, const cq_bit *b) {
     return a == b || (cq_bit_is_q(*a) && cq_bit_is_q(*b) && a->q == b->q);
 }
 
-static void force(cq_bit *b, uint32_t p) {   /* p: the block, sliced */
+static void force(cq_bit *b, uint32_t p, uint64_t by) {   /* sliced: p the block, by the layer of the controls */
     if (cq_bit_is_q(*b)) return;
     int one = b->kind == CQ_BIT_ONE;
-    *b = (cq_bit){ CQ_BIT_Q, stamp(take(p)) };
-    if (one) __quantum__qis__x__body(b->q);
+    *b = (cq_bit){ CQ_BIT_Q, stamp(take(p, by)) };
+    if (one) { __quantum__qis__x__body(b->q); tick(b->q, b->q, b->q); }
 }
-void cq_get_qubit(cq_bit *b) { force(b, b->q); }
+void cq_get_qubit(cq_bit *b) { force(b, b->q, UINT64_MAX); }
 
 void cq_x(cq_bit *t) {
-    if (cq_bit_is_q(*t)) __quantum__qis__x__body(stamp(t->q));
+    if (cq_bit_is_q(*t)) { __quantum__qis__x__body(stamp(t->q)); tick(t->q, t->q, t->q); }
     else t->kind ^= 1;
 }
 
 void cq_cx(const cq_bit *c, cq_bit *t) {
     if (same(c, t)) die("CX control is the target");
     if (!cq_bit_is_q(*c)) { if (c->kind == CQ_BIT_ONE) cq_x(t); return; }
-    force(t, block(c->q));
+    force(t, block(c->q), layer(c->q));
     __quantum__qis__cnot__body(c->q, stamp(t->q));
+    tick(c->q, c->q, t->q);
 }
 
 static int ccx(const cq_bit *a, const cq_bit *b, cq_bit *t, int and) {
@@ -167,18 +188,23 @@ static int ccx(const cq_bit *a, const cq_bit *b, cq_bit *t, int and) {
     if (b->kind == CQ_BIT_ONE || same(a, b)) { cq_cx(a, t); return 0; }   /* a & a = a */
     uint32_t p = (block(a->q) + block(b->q)) / 2;                         /* between the blocks it combines */
     and = and && t->kind == CQ_BIT_ZERO;                                  /* a fresh |0>: the pool's */
-    force(t, p);
+    uint64_t by = layer(a->q) > layer(b->q) ? layer(a->q) : layer(b->q);
+    force(t, p, by);
     if (!and && cq_rank == CQ_RANK_QEC) {
         /* libqec_qir.a never runs two ccx at once; a temporary AND on our own work bit beside the controls
          * overlaps with others whose stretches are disjoint. */
-        uint32_t w = stamp(take(p));
+        uint32_t w = stamp(take(p, by));
         __quantum__qis__and__body(a->q, b->q, w);
+        tick(a->q, b->q, w);
         __quantum__qis__cnot__body(w, stamp(t->q));
+        tick(w, w, t->q);
         __quantum__qis__and__adj(a->q, b->q, w);
+        tick(a->q, b->q, w);
         cq_pool_give(w);
         return 0;
     }
     (and ? __quantum__qis__and__body : __quantum__qis__ccx__body)(a->q, b->q, stamp(t->q));
+    tick(a->q, b->q, t->q);
     return and;
 }
 void cq_ccx(const cq_bit *a, const cq_bit *b, cq_bit *t) { ccx(a, b, t, 0); }
@@ -187,6 +213,7 @@ int  cq_and(const cq_bit *a, const cq_bit *b, cq_bit *t) { return ccx(a, b, t, 1
 void cq_and_undo(const cq_bit *a, const cq_bit *b, cq_bit *t) {
     if (!cq_bit_is_q(*a) || !cq_bit_is_q(*b) || !cq_bit_is_q(*t)) die("AND uncompute on a bit that is no qubit");
     __quantum__qis__and__adj(a->q, b->q, stamp(t->q));
+    tick(a->q, b->q, t->q);
     cq_pool_give(t->q);
     *t = released(0, t->q);
 }
@@ -194,31 +221,38 @@ void cq_and_undo(const cq_bit *a, const cq_bit *b, cq_bit *t) {
 void cq_ry(double theta, cq_bit *t) {
     cq_get_qubit(t);
     __quantum__qis__ry__body(theta, stamp(t->q));
+    tick(t->q, t->q, t->q);
 }
 
 void cq_ry_ctl(double theta, const cq_bit *c, cq_bit *t) {
     if (same(c, t)) die("Ry-ctl control is the target");
     if (!cq_bit_is_q(*c)) { if (c->kind == CQ_BIT_ONE) cq_ry(theta, t); return; }
-    force(t, block(c->q));
+    force(t, block(c->q), layer(c->q));
     __quantum__qis__ry__ctl(theta, c->q, stamp(t->q));
+    tick(c->q, c->q, t->q);
 }
 
 void cq_rz(double theta, cq_bit *t) {
     cq_get_qubit(t);
     __quantum__qis__rz__body(theta, stamp(t->q));
+    tick(t->q, t->q, t->q);
 }
 
 int cq_measure_bit(cq_bit *b) {
     if (!cq_bit_is_q(*b)) return b->kind;
     int v = __quantum__qis__m__body(stamp(b->q)) != 0;
-    if (v) __quantum__qis__x__body(b->q);  /* every free pool index is |0> */
+    tick(b->q, b->q, b->q);
+    if (v) { __quantum__qis__x__body(b->q); tick(b->q, b->q, b->q); }  /* every free pool index is |0> */
     cq_pool_give(b->q);
     *b = released(v, b->q);
     return v;
 }
 
 void cq_reset_bit(cq_bit *b) {
-    if (cq_bit_is_q(*b) && __quantum__qis__m__body(stamp(b->q))) __quantum__qis__x__body(b->q);
-    if (cq_bit_is_q(*b)) { cq_pool_give(b->q); *b = released(0, b->q); }
+    if (cq_bit_is_q(*b)) {
+        tick(b->q, b->q, b->q);
+        if (__quantum__qis__m__body(stamp(b->q))) { __quantum__qis__x__body(b->q); tick(b->q, b->q, b->q); }
+        cq_pool_give(b->q); *b = released(0, b->q);
+    }
     else *b = cq_bit_const(0);
 }
