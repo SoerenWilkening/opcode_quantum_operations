@@ -7,9 +7,10 @@
 #include <stdlib.h>
 #include "cqrt.h"
 #include "cq_rt.h"
+#include "cq_bus.h"
 
-typedef struct { int32_t id, *r; uint32_t n, cap; int ran; } tape;   /* ran: its first region has ended */
-typedef struct { uint32_t t, cur; } region;                          /* t: index into tapes */
+typedef struct { int32_t id, *r; uint32_t n, cap; int ran; cq_note *res; uint32_t nres, capres; } tape;   /* ran: its first region has ended; res: cq_keep_note */
+typedef struct { uint32_t t, cur, acc; } region;                     /* t: index into tapes; acc: cq_keep_access */
 static tape    *tapes;
 static region  *open;
 static uint32_t ntapes, captapes, nopen, capopen;
@@ -33,7 +34,7 @@ void cqrt_keep_begin(int32_t id) {
         tapes[ntapes++] = (tape){ .id = id };
     }
     open = grow(open, &capopen, nopen, sizeof *open);
-    open[nopen++] = (region){ t, 0 };
+    open[nopen++] = (region){ t, 0, 0 };
 }
 
 void cqrt_keep_end(void) {
@@ -45,6 +46,33 @@ void cqrt_keep_end(void) {
 }
 
 int cq_keep_open(void) { return nopen > 0; }
+
+/* The resolution of a bus access through an address rail in a region: the address note it ran with. The
+ * inverse of a region is the adjoint of the circuit its forward run built, so an access run inverted
+ * takes the note the last forward-run access at the same position of the tape saved: the address rail
+ * holds the same values there, but its own note need not survive the way it was rebuilt (a pointer cell
+ * the region overwrites). Key: 0 with no region open, else tape and position, taken at the call. */
+uint64_t cq_keep_access(void) {
+    if (!nopen) return 0;
+    region *g = &open[nopen - 1];
+    return ((uint64_t)g->t << 32 | g->acc++) + 1;
+}
+
+const cq_note *cq_keep_note(uint64_t key, int inv, int32_t ah) {
+    tape *t = &tapes[(key - 1) >> 32];
+    uint32_t i = (uint32_t)(key - 1);
+    if (inv) {
+        if (i >= t->nres || t->res[i].n < -1)
+            die("an inverse run of an access through an address rail that no forward run on the tape made: run the region forward on the tape first, tape", t->id);
+        return &t->res[i];
+    }
+    while (t->nres <= i) {
+        t->res = grow(t->res, &t->capres, t->nres, sizeof *t->res);
+        t->res[t->nres++].n = -2;   /* not saved */
+    }
+    t->res[i] = cq_note_get(ah);
+    return &t->res[i];
+}
 
 int32_t cq_keep_take(uint32_t w) {
     if (!nopen) die("cqrt_keep_<W> with no region open, width", w);

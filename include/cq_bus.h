@@ -40,7 +40,9 @@ void cq_bus_store_at(const cq_bit *c, uint64_t a, cq_bit *v, uint32_t w, cq_bit 
 enum { CQ_BUS_LOAD, CQ_BUS_STORE, CQ_BUS_SWAP };
 /* sl: a store's slot rail from a tape region (8 ceil(w/8) bits; src/keep.c), 0: a fresh one. inv (with sl
  * only): the store's inverse, its gate list reversed on the same slot. */
-void cq_qram_access(int op, const cq_bit *c, uint32_t addr, uint32_t h, uint32_t w, uint32_t sl, int inv);
+/* nt: the address note to bound the access with, NULL: the rail's own (cq_keep_note: a tape region's). */
+void cq_qram_access(int op, const cq_bit *c, uint32_t addr, uint32_t h, uint32_t w, uint32_t sl, int inv, const cq_note *nt);
+const cq_note *cq_keep_note(uint64_t key, int inv, int32_t ah);
 /* Test only: nonzero makes every access take the bit-pattern bound; the leaves the last access built. */
 extern int cq_qram_force_bits;
 extern uint32_t cq_qram_leaves;
