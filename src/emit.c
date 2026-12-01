@@ -52,10 +52,13 @@ static uint32_t *nxt, *home, *head, *lanes, *up, nb;
  * 39). So a bit that controls force, or the work bit of a Toffoli, takes a freed qubit of its block that is no
  * later than its controls; with none, a new one while its block has an index left (never a spill: the extra
  * qubits fill holes the slicing leaves, none lies past its block), else the last freed. A bit no control forces
- * takes the last freed. shortcut: only the first SCAN of a block's free list are looked at. */
+ * takes the last freed. shortcut: only the first SCAN of a block's free list are looked at.
+ * A circuit waits for nothing of the circuits before it: a take from a pool with no qubit taken raises base
+ * to top, the latest layer so far, and a layer below base counts as base. */
 enum { SCAN = 8 };
-static uint64_t *lay;
+static uint64_t *lay, base, top;
 static uint32_t cap_lay;
+static uint64_t lyr(uint32_t q) { return lay[q] > base ? lay[q] : base; }
 static uint32_t block(uint32_t q) { return cq_rank == CQ_RANK_QEC ? home[q] : 0; }   /* the dense pool has none */
 
 void cq_rank_set(int rank) {
@@ -69,9 +72,10 @@ void cq_rank_set(int rank) {
 
 static uint32_t take_sliced(uint32_t p, uint64_t by) {   /* by: the layer of the controls, UINT64_MAX: none */
     uint32_t q = 0, *at = p < nb ? &head[p] : &q;
-    for (int k = 0; *at && lay[*at - 1] > by && k < SCAN; k++) at = &nxt[*at - 1];
-    if (*at && lay[*at - 1] > by && lanes[p] == S) at = &head[p];
-    if (*at && (lay[*at - 1] <= by || lanes[p] == S)) { q = *at - 1; *at = nxt[q]; n_free--; }
+    if (minted == n_free) base = top;
+    for (int k = 0; *at && lyr(*at - 1) > by && k < SCAN; k++) at = &nxt[*at - 1];
+    if (*at && lyr(*at - 1) > by && lanes[p] == S) at = &head[p];
+    if (*at && (lyr(*at - 1) <= by || lanes[p] == S)) { q = *at - 1; *at = nxt[q]; n_free--; }
     else {
         uint32_t r = p, c = cap ? cap : 64;
         while (r < nb && lanes[r] == S) r = up[r];
@@ -147,11 +151,12 @@ static uint32_t stamp(uint32_t q) {
     return q;
 }
 uint64_t cq_gate_stamp(void) { return n_gates; }
-static uint64_t layer(uint32_t q) { return cq_rank == CQ_RANK_QEC ? lay[q] : 0; }
+static uint64_t layer(uint32_t q) { return cq_rank == CQ_RANK_QEC ? lyr(q) : 0; }
 static void tick(uint32_t a, uint32_t b, uint32_t t) {   /* a gate on a, b and t; fewer qubits: repeat one */
     if (cq_rank != CQ_RANK_QEC) return;
-    uint64_t l = lay[a] > lay[b] ? lay[a] : lay[b];
-    lay[a] = lay[b] = lay[t] = (l > lay[t] ? l : lay[t]) + 1;
+    uint64_t l = lyr(a) > lyr(b) ? lyr(a) : lyr(b);
+    lay[a] = lay[b] = lay[t] = l = (l > lyr(t) ? l : lyr(t)) + 1;
+    if (l > top) top = l;
 }
 uint64_t cq_qubit_stamp(uint32_t q) { return q < cap_last ? last[q] : 0; }
 
