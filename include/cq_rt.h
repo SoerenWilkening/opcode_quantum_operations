@@ -54,6 +54,14 @@ void cq_ry    (double theta, cq_bit *t);
 void cq_ry_ctl(double theta, const cq_bit *c, cq_bit *t);
 void cq_rz    (double theta, cq_bit *t);
 void cq_get_qubit(cq_bit *b);           /* classical -> Q: pool index, x if ONE; no-op on Q */
+/* What a gate with qubit controls does to its target t, without the gate, for a caller that counts its gates
+ * in bulk (cq_gates_bulk, src/qram.c): t takes a qubit if it has none, and the gate stamp. Returns 1 if t
+ * was a classical ONE: the emitter's x on the new qubit is the caller's to count. Dense pool only. */
+int  cq_target(cq_bit *t);
+/* The n indices the next n takes would give, minting what the pool lacks; none is taken (the ancillas of
+ * gates counted in bulk: the pool is as large as if they had been taken and given back). Dense pool only;
+ * valid until the next take or give. */
+const uint32_t *cq_pool_top(uint32_t n);
 
 /* A qubit bit: m, index back to the pool, the bit becomes the outcome.
  * A classical bit: its value, no gate. */

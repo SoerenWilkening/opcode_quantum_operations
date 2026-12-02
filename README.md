@@ -130,6 +130,16 @@ The backend keeps one number per qubit and no circuit, so memory does not grow w
 count. It measures 0 always, so a program that branches on a measurement is counted along the
 0 branch, and a program that aborts writes no report.
 
+A run that is stopped by `SIGTERM` or `SIGINT` writes the counts so far, with a first line
+`partial 1`. `CQ_COUNT_EVERY=<seconds>` writes the same partial report every that many seconds
+(it uses `alarm()`); the report at exit replaces it.
+
+The table part of an access with a quantum address (the flag copies and the leaf operations)
+is counted in closed form instead of gate by gate. All counts and `qubits` are the same as
+gate by gate; `depth` is then an upper bound (each such access is placed after the latest of
+all its qubits, and its stages one after the other). `CQ_COUNT_GATE_BY_GATE=1` emits every
+gate and gives the exact depth, about ten times slower on large tables.
+
 ### Quantum error correction
 
 The recommended QEC backend is the surface-code executor
