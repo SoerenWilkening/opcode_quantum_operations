@@ -68,8 +68,23 @@ static void lt_tree(cq_tape *t, int sgn, const cq_bit *a, const cq_bit *b, uint3
     free(l); free(e);
 }
 
+/* A signed compare against the literal 0 or -1 is a sign bit: [a <s 0] = sign(a), [-1 <s b] = ~sign(b).
+ * Returns that bit (*inv: negated) when it is a qubit, else NULL: any other operands, or the range decides. */
+static const cq_bit *slt_sign(int pred, const cq_bit *a, const cq_bit *b, uint32_t n, int *inv) {
+    uint32_t i = 0, j = 0;
+    if (pred != CQ_CMP_SLT) return NULL;
+    while (i < n && b[i].kind == CQ_BIT_ZERO) i++;
+    while (j < n && a[j].kind == CQ_BIT_ONE) j++;
+    const cq_bit *s = i == n ? &a[n - 1] : j == n ? &b[n - 1] : NULL;
+    *inv = i < n;
+    return s && cq_bit_is_q(*s) ? s : NULL;
+}
+
 void cq_cmp(int kind, cq_tape *t, int pred, const cq_bit *a, const cq_bit *b, uint32_t n, cq_bit *f, int rec) {
     static const cq_bit one = { CQ_BIT_ONE, 0 };
+    int inv;
+    const cq_bit *s = slt_sign(pred, a, b, n, &inv);
+    if (s) { if (inv) gx(t, rec, f); gcx(t, rec, s, f); return; }
     if (pred == CQ_CMP_EQ) {
         cq_bit *e = cq_tape_bits(t, n);
         const cq_bit **v = ptrs(n);
@@ -139,6 +154,9 @@ int cq_select_kind(uint32_t n) { return (int)(cq_kernel_pick(CQ_KOP_SELECT, n) -
 static void icmp(int kind, int pred, int swap, int neg, int32_t o, const int32_t *args, uint32_t w) {
     cq_bit *ob = cq_rail_bits(o), *a = cq_rail_bits(args[0]), *b = cq_rail_bits(args[1]);
     cq_tape t = { 0 };
+    int inv;
+    const cq_bit *s = slt_sign(pred, swap ? b : a, swap ? a : b, w, &inv);
+    if (s) { if (neg ^ inv) cq_x(ob); cq_cx(s, ob); return; }   /* here, not in cq_cmp: its X and neg's cancel (sle -1) */
     if (neg) cq_x(ob);
     cq_cmp(kind, &t, pred, swap ? b : a, swap ? a : b, w, ob, 0);
     cq_tape_undo(&t);

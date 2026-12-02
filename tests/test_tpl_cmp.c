@@ -313,6 +313,26 @@ static void check_overlap(void) {
     printf("cq_select on overlapping slices of one rail, select(c, x, x): ok\n");
 }
 
+/* A signed compare of a register against the literal 0 or -1 is its sign bit: one CNOT, an X before it for
+ * sgt -1 and sge 0, no other gate and no other qubit, forward and _unc, every width, either ranking. */
+static void sign_cost(int negd, unsigned k) {
+    assert(cq_replay_gates() == k * (1 + (unsigned)negd) && cq_replay_gates_of(CQ_G_CNOT) == k);
+    assert(cq_replay_gates_of(CQ_G_X) == k * (unsigned)negd && cq_replay_t_ops() == 0 && cq_replay_qubits() == 2);
+}
+#define SIGN1_(name, n, negd, ...) { cq_replay_reset(); uint32_t r = T_(name, n##_hl)(a, __VA_ARGS__); sign_cost(negd, 1); \
+    T_(name, n##_hl_unc)(r, a, __VA_ARGS__); sign_cost(negd, 2); cqrt_free(r); }
+#define SIGN_NARROW_(n, bits) { uint32_t a = cqrt_alloc_##n(0); cqrt_ry_##n(a, 0.0); \
+    SIGN1_(icmp_slt, n, 0, 0) SIGN1_(icmp_sge, n, 1, 0) \
+    SIGN1_(icmp_sgt, n, 1, (CQRT_UINT(bits))-1) SIGN1_(icmp_sle, n, 0, (CQRT_UINT(bits))-1) cqrt_free(a); }
+#define SIGN_WIDE_(n, bits) { uint32_t a = cqrt_alloc_##n(0, 0, 0, 0); cqrt_ry_##n(a, 0.0); \
+    SIGN1_(icmp_slt, n, 0, 0, 0, 0, 0) SIGN1_(icmp_sge, n, 1, 0, 0, 0, 0) \
+    SIGN1_(icmp_sgt, n, 1, ~0ull, ~0ull, ~0ull, ~0ull) SIGN1_(icmp_sle, n, 0, ~0ull, ~0ull, ~0ull, ~0ull) cqrt_free(a); }
+static void check_sign(void) {
+    CQ_WIDTHS_NARROW(SIGN_NARROW_)
+    CQ_WIDTHS_WIDE(SIGN_WIDE_)
+    printf("signed compare against 0 or -1: one CNOT from the sign bit\n");
+}
+
 int main(void) {
     assert(sizeof linked / sizeof *linked == 32 * 66);
     for (unsigned i = 0; i < sizeof linked / sizeof *linked; i++) assert(linked[i]);
@@ -362,6 +382,7 @@ int main(void) {
     check_api();
     check_overlap();
     check_clear();
+    check_sign();
     RUN_INV_(i1) RUN_INV_(i7) RUN_INV_(i64) RUN_INV_(i200)
     printf("inverted icmp_slt_hl, icmp_eq, smax, abs, select_ll at i1 i7 i64 i200: ok\n");
     CQ_WIDTHS(RUN_)

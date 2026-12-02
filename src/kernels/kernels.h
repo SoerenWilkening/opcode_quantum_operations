@@ -251,6 +251,7 @@ void cq_k_cttz_tree   (int32_t o, const int32_t *args, uint32_t w);
  *              The other predicates: swap a and b, or cq_x(f) (ne, uge, ule, sge, sle).
  *              kind: for EQ CQ_CMP_CHAIN or _TREE (AND of the XNORs); for ULT, SLT CQ_CMP_RIPPLE,
  *              _LOOKAHEAD, _RIPPLE_AND (the carry out of a + ~b + 1) or _TREE (log-depth comparator).
+ *              Any kind: SLT with b the literal 0 or a the literal -1 is one CX from the other's sign bit.
  *   cq_select: o[i] ^= c ? a1[i] : a2[i] on n bits; c one bit. kind CQ_SEL_*.
  * cq_cmp_kind / cq_select_kind: the candidate icmp_eq/ult/slt and select ship at width n. */
 enum { CQ_CMP_EQ, CQ_CMP_ULT, CQ_CMP_SLT };
