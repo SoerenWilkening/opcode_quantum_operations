@@ -144,6 +144,11 @@ void cq_call_do(const cq_call *k);
 int  cq_inv_open(void);               /* a region is open */
 void cq_inv_flush(void);              /* a flush point: the recorded calls run forward, now */
 void cq_inv_free(int32_t h);          /* cq_rail_free, after the outermost end inside a region */
+/* A record that rail h[0] holds f(h[1..nh)) for template op: set right after o ^= f ran on a |0> h[0].
+ * cq_hold_take: 1 if that is still so for these operands (by their bits, not their handles). The record is
+ * dropped either way, and every record when a region's list has run. */
+void cq_hold_set(int op, const uint32_t *h, int nh);
+int  cq_hold_take(int op, const uint32_t *h, int nh);
 void cq_copy(uint32_t c, int ctl, uint32_t s, uint32_t d, uint32_t w);   /* cqrt_copy_<W>[_controlled] */
 
 /* ---- Operation notes for the gate backend (cq_gates.h, src/rails.c). The gates between begin and

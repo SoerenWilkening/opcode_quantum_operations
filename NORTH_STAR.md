@@ -105,7 +105,10 @@ Not ours:
   scratch, CX into the result, run the computation backwards.
 - One exception: the `_unc` of `and`, `or` and `select`, called with o holding f(args) (the ABI's
   precondition), undoes the AND on each result qubit by `and__adj`, which takes no T state. It
-  is not `o ^= f` on any other o (`docs/ABI_SYMBOLS.md`, Integer templates).
+  is not `o ^= f` on any other o (`docs/ABI_SYMBOLS.md`, Integer templates). Inside a `cq_invert`
+  region the forward of these three, replayed inverted, does the same where the backend has seen
+  the replayed `_unc` write f(args) into a |0> o and no gate has targeted o or an operand since;
+  a region forward, uses, `_unc` then costs inverted what it costs forward.
 - **Depth first.** For every integer operation and every width, the construction with the
   least circuit depth is the one shipped. Qubit count and gate count are secondary. The
   choice is per width: a ripple circuit that is shallower at a small width wins there, a
