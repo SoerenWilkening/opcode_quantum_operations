@@ -85,7 +85,7 @@ Ours:
 - **Integer templates (§2.2–§2.8).** Arithmetic, bitwise, shifts, compare, select, integer
   casts, overflow, saturating, min/max, abs, bit counting. Each with its `_unc` and its
   literal shapes.
-- **Widths.** `i1 i3 i4 i5 i6 i7 i8 i10 i13 i14 i15 i16 i17 i24 i26 i28 i29 i31 i32 i33 i40 i43
+- **Widths.** `i1 i2 i3 i4 i5 i6 i7 i8 i10 i13 i14 i15 i16 i17 i24 i26 i28 i29 i31 i32 i33 i40 i43
   i48 i50 i56 i63 i64 i80 i100 i112 i128 i200`, from one list (`include/cq_widths.h`):
   the test widths plus every integer width the lowered float library calls (ABI §2.12). A new
   width is one line.

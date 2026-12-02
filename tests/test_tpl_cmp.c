@@ -334,7 +334,7 @@ static void check_sign(void) {
 }
 
 int main(void) {
-    assert(sizeof linked / sizeof *linked == 32 * 66);
+    assert(sizeof linked / sizeof *linked == 33 * 66);
     for (unsigned i = 0; i < sizeof linked / sizeof *linked; i++) assert(linked[i]);
 
     /* The pinned pairs are what they claim. */

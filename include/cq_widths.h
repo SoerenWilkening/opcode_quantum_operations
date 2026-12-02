@@ -7,6 +7,7 @@
 #define CQ_WIDTHS(X) CQ_WIDTHS_NARROW(X) CQ_WIDTHS_WIDE(X)
 #define CQ_WIDTHS_NARROW(X) \
     X(i1, 1) \
+    X(i2, 2) \
     X(i3, 3) \
     X(i4, 4) \
     X(i5, 5) \

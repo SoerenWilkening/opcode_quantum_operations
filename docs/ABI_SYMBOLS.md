@@ -13,7 +13,7 @@ that revision. CR wins over ABI (ABI:4, NORTH_STAR "Goal"). Every disagreement f
 
 - `<W>` is a width token. Expand it from the one width list:
 
-  `INT = i1 i3 i4 i5 i6 i7 i8 i10 i13 i14 i15 i16 i17 i24 i26 i28 i29 i31 i32 i33 i40 i43 i48 i50 i56 i63 i64 i80 i100 i112 i128 i200` (`CQ_WIDTHS`, include/cq_widths.h; NORTH_STAR "Widths" and ABI:77 list fewer integers, see C1).
+  `INT = i1 i2 i3 i4 i5 i6 i7 i8 i10 i13 i14 i15 i16 i17 i24 i26 i28 i29 i31 i32 i33 i40 i43 i48 i50 i56 i63 i64 i80 i100 i112 i128 i200` (`CQ_WIDTHS`, include/cq_widths.h; NORTH_STAR "Widths" and ABI:77 list fewer integers, see C1).
 
   Core symbols marked **INT+FP** also take `FP = f16 bf16 f32 f64 f80` (NORTH_STAR "Core gates
   accept the fp width tokens as bit patterns"; CR:91 names the five; ABI:77 omits `bf16`, CR
@@ -25,7 +25,7 @@ that revision. CR wins over ABI (ABI:4, NORTH_STAR "Goal"). Every disagreement f
   | `<W>` | LLVM `<T>` | C type, argument | C type, return (`measure`) | note |
   |---|---|---|---|---|
   | i1 | `i1` | `uint8_t` | `int8_t` | low bit only read; return 0 or 1, zero-extended (ABI:88) |
-  | i3 … i8 | `iN` | `uint8_t` | `int8_t` | read the low N bits only; return sign-extended from bit N−1 (i8: ABI:88) |
+  | i2 … i8 | `iN` | `uint8_t` | `int8_t` | read the low N bits only; return sign-extended from bit N−1 (i8: ABI:88) |
   | i10 … i16 | `iN` | `uint16_t` | `int16_t` | the same (i16: ABI:88) |
   | i17 … i32 | `iN` | `uint32_t` | `int32_t` | the same |
   | i33 … i64 | `iN` | `uint64_t` | `int64_t` | the same |
@@ -298,7 +298,7 @@ Examples of the spelling: `cq_template_icmp_slt_i64_hl`, `cq_template_select_i8_
 
 Notes on widths:
 
-- Casts expand over pairs of `INT`: with the 32 widths, 496 `zext`, 496 `sext`, 496 `trunc` pairs
+- Casts expand over pairs of `INT`: with the 33 widths, 528 `zext`, 528 `sext`, 528 `trunc` pairs
   (every ordered pair, `include/cq_cast_pairs.h`). Every corpus pair (ABI:820) lies inside `INT`.
 - `i1` is in `INT` for every template; the grammar allows it, and the ops degenerate (a shift by
   `k mod 1` is the identity, `icmp_slt_i1` is signed on one bit). §2.12 asks for `abs_i1`,
@@ -314,9 +314,9 @@ Notes on widths:
 - Name patterns: 59 core (rows 1-48, 18a-18c and 39a-39f, row 39f holding three) and 95 forward
   template patterns (counting `icmp_<pred>` and each cast as one pattern), each with its `_unc`: 190.
   In total 249 in-scope name patterns.
-- Symbols at the 32 integer widths and 5 fp tokens: 1304 `cqrt_*` (32 per width token times 37,
-  3 more per integer width (§1.15), plus 24 without one) and 9966 `cq_template_*` (4983 forward,
-  each with its `_unc`), 11270 in all. `tests/abi_expected.c` generates the list from the rules
+- Symbols at the 33 integer widths and 5 fp tokens: 1339 `cqrt_*` (32 per width token times 38,
+  3 more per integer width (§1.15), plus 24 without one) and 10376 `cq_template_*` (5188 forward,
+  each with its `_unc`), 11715 in all. `tests/abi_expected.c` generates the list from the rules
   above and the `abi_symbols` test compares it with the archive (docs/COMPLETENESS.md).
 
 ## Out of scope (must not be defined)

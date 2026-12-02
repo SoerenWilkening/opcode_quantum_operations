@@ -6,6 +6,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
 { /* CQ_RANK_DEPTH: least depth */
     { /* parity */
         0, /* i1 chain */
+        0, /* i2 chain */
         0, /* i3 chain */
         0, /* i4 chain */
         0, /* i5 chain */
@@ -40,6 +41,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* bswap */
         0, /* i1: not defined */
+        0, /* i2: not defined */
         0, /* i3: not defined */
         0, /* i4: not defined */
         0, /* i5: not defined */
@@ -74,6 +76,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* bitreverse */
         0, /* i1 wiring */
+        0, /* i2 wiring */
         0, /* i3 wiring */
         0, /* i4 wiring */
         0, /* i5 wiring */
@@ -108,6 +111,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* zext */
         0, /* i1: not defined */
+        0, /* i2 wiring */
         0, /* i3 wiring */
         0, /* i4 wiring */
         0, /* i5 wiring */
@@ -142,6 +146,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sext */
         0, /* i1: not defined */
+        0, /* i2 chain */
         0, /* i3 chain */
         0, /* i4 chain */
         0, /* i5 chain */
@@ -176,6 +181,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* trunc */
         0, /* i1 wiring */
+        0, /* i2 wiring */
         0, /* i3 wiring */
         0, /* i4 wiring */
         0, /* i5 wiring */
@@ -210,6 +216,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* add */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         0, /* i4 ripple */
         0, /* i5 ripple */
@@ -244,6 +251,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sub */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         0, /* i4 ripple */
         0, /* i5 ripple */
@@ -278,6 +286,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* uadd_overflow */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         0, /* i4 ripple */
         0, /* i5 ripple */
@@ -312,6 +321,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sadd_overflow */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         0, /* i4 ripple */
         0, /* i5 ripple */
@@ -346,6 +356,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* usub_overflow */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         1, /* i4 lookahead */
         1, /* i5 lookahead */
@@ -380,6 +391,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ssub_overflow */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         1, /* i4 lookahead */
         1, /* i5 lookahead */
@@ -414,6 +426,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* uadd_sat */
         2, /* i1 ripple_and */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         0, /* i4 ripple */
         0, /* i5 ripple */
@@ -448,6 +461,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sadd_sat */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         0, /* i4 ripple */
         0, /* i5 ripple */
@@ -482,6 +496,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* usub_sat */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         1, /* i4 lookahead */
         1, /* i5 lookahead */
@@ -516,6 +531,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ssub_sat */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         0, /* i3 ripple */
         0, /* i4 ripple */
         1, /* i5 lookahead */
@@ -550,6 +566,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* and */
         0, /* i1 ccx */
+        0, /* i2 ccx */
         0, /* i3 ccx */
         0, /* i4 ccx */
         0, /* i5 ccx */
@@ -584,6 +601,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* or */
         0, /* i1 cx_cx_ccx */
+        0, /* i2 cx_cx_ccx */
         0, /* i3 cx_cx_ccx */
         0, /* i4 cx_cx_ccx */
         0, /* i5 cx_cx_ccx */
@@ -618,6 +636,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* xor */
         0, /* i1 cx_cx */
+        0, /* i2 cx_cx */
         0, /* i3 cx_cx */
         0, /* i4 cx_cx */
         0, /* i5 cx_cx */
@@ -652,6 +671,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* shl */
         0, /* i1 barrel */
+        0, /* i2 barrel */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -686,6 +706,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* lshr */
         0, /* i1 barrel */
+        0, /* i2 barrel */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -720,6 +741,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ashr */
         0, /* i1 barrel */
+        0, /* i2 barrel */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -754,6 +776,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* fshl */
         0, /* i1 barrel */
+        1, /* i2 barrel_fanout */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -788,6 +811,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* fshr */
         0, /* i1 barrel */
+        1, /* i2 barrel_fanout */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -822,6 +846,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* udiv */
         0, /* i1 restoring_ripple */
+        0, /* i2 restoring_ripple */
         0, /* i3 restoring_ripple */
         0, /* i4 restoring_ripple */
         2, /* i5 radix4_lookahead */
@@ -856,6 +881,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* urem */
         0, /* i1 restoring_ripple */
+        0, /* i2 restoring_ripple */
         0, /* i3 restoring_ripple */
         0, /* i4 restoring_ripple */
         2, /* i5 radix4_lookahead */
@@ -890,6 +916,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sdiv */
         0, /* i1 restoring_ripple */
+        0, /* i2 restoring_ripple */
         0, /* i3 restoring_ripple */
         0, /* i4 restoring_ripple */
         2, /* i5 radix4_lookahead */
@@ -924,6 +951,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* srem */
         0, /* i1 restoring_ripple */
+        0, /* i2 restoring_ripple */
         2, /* i3 radix4_lookahead */
         0, /* i4 restoring_ripple */
         2, /* i5 radix4_lookahead */
@@ -958,6 +986,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_eq */
         0, /* i1 chain */
+        0, /* i2 chain */
         0, /* i3 chain */
         1, /* i4 tree */
         1, /* i5 tree */
@@ -992,6 +1021,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_ne */
         0, /* i1 chain */
+        0, /* i2 chain */
         0, /* i3 chain */
         1, /* i4 tree */
         1, /* i5 tree */
@@ -1026,6 +1056,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_ult */
         2, /* i1 tree */
+        2, /* i2 tree */
         2, /* i3 tree */
         2, /* i4 tree */
         2, /* i5 tree */
@@ -1060,6 +1091,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_ugt */
         2, /* i1 tree */
+        2, /* i2 tree */
         2, /* i3 tree */
         2, /* i4 tree */
         2, /* i5 tree */
@@ -1094,6 +1126,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_uge */
         2, /* i1 tree */
+        2, /* i2 tree */
         2, /* i3 tree */
         2, /* i4 tree */
         2, /* i5 tree */
@@ -1128,6 +1161,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_ule */
         2, /* i1 tree */
+        2, /* i2 tree */
         2, /* i3 tree */
         2, /* i4 tree */
         2, /* i5 tree */
@@ -1162,6 +1196,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_slt */
         2, /* i1 tree */
+        2, /* i2 tree */
         2, /* i3 tree */
         2, /* i4 tree */
         2, /* i5 tree */
@@ -1196,6 +1231,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_sgt */
         2, /* i1 tree */
+        2, /* i2 tree */
         2, /* i3 tree */
         2, /* i4 tree */
         2, /* i5 tree */
@@ -1230,6 +1266,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_sge */
         2, /* i1 tree */
+        2, /* i2 tree */
         2, /* i3 tree */
         2, /* i4 tree */
         2, /* i5 tree */
@@ -1264,6 +1301,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_sle */
         2, /* i1 tree */
+        2, /* i2 tree */
         2, /* i3 tree */
         2, /* i4 tree */
         2, /* i5 tree */
@@ -1298,6 +1336,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* select */
         0, /* i1 ccx2 */
+        1, /* i2 ccx2_fanout */
         1, /* i3 ccx2_fanout */
         1, /* i4 ccx2_fanout */
         3, /* i5 diff_fanout */
@@ -1332,6 +1371,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* smax */
         4, /* i1 tree */
+        4, /* i2 tree */
         4, /* i3 tree */
         4, /* i4 tree */
         4, /* i5 tree */
@@ -1366,6 +1406,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* smin */
         4, /* i1 tree */
+        4, /* i2 tree */
         4, /* i3 tree */
         4, /* i4 tree */
         4, /* i5 tree */
@@ -1400,6 +1441,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* umax */
         4, /* i1 tree */
+        4, /* i2 tree */
         4, /* i3 tree */
         4, /* i4 tree */
         4, /* i5 tree */
@@ -1434,6 +1476,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* umin */
         4, /* i1 tree */
+        4, /* i2 tree */
         4, /* i3 tree */
         4, /* i4 tree */
         4, /* i5 tree */
@@ -1468,6 +1511,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* abs */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         1, /* i3 ripple_fanout */
         1, /* i4 ripple_fanout */
         1, /* i5 ripple_fanout */
@@ -1502,6 +1546,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ctpop */
         1, /* i1 csa_tree */
+        1, /* i2 csa_tree */
         1, /* i3 csa_tree */
         1, /* i4 csa_tree */
         1, /* i5 csa_tree */
@@ -1536,6 +1581,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ctlz */
         0, /* i1 thermometer */
+        1, /* i2 priority_tree */
         1, /* i3 priority_tree */
         1, /* i4 priority_tree */
         1, /* i5 priority_tree */
@@ -1570,6 +1616,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* cttz */
         0, /* i1 thermometer */
+        1, /* i2 priority_tree */
         1, /* i3 priority_tree */
         1, /* i4 priority_tree */
         1, /* i5 priority_tree */
@@ -1604,6 +1651,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* mul */
         0, /* i1 shift_add */
+        0, /* i2 shift_add */
         0, /* i3 shift_add */
         0, /* i4 shift_add */
         1, /* i5 dadda_tree */
@@ -1638,6 +1686,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* umul_overflow */
         0, /* i1 shift_add */
+        0, /* i2 shift_add */
         1, /* i3 dadda_tree */
         1, /* i4 dadda_tree */
         1, /* i5 dadda_tree */
@@ -1672,6 +1721,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* smul_overflow */
         1, /* i1 dadda_tree */
+        0, /* i2 shift_add */
         1, /* i3 dadda_tree */
         1, /* i4 dadda_tree */
         1, /* i5 dadda_tree */
@@ -1706,6 +1756,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* angle_k */
         0, /* i1: not defined */
+        0, /* i2: not defined */
         0, /* i3: not defined */
         0, /* i4: not defined */
         0, /* i5: not defined */
@@ -1740,6 +1791,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* add_inplace */
         0, /* i1 cuccaro */
+        1, /* i2 gidney */
         0, /* i3 cuccaro */
         0, /* i4 cuccaro */
         0, /* i5 cuccaro */
@@ -1774,6 +1826,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sub_inplace */
         0, /* i1 cuccaro */
+        0, /* i2 cuccaro */
         0, /* i3 cuccaro */
         0, /* i4 cuccaro */
         0, /* i5 cuccaro */
@@ -1808,6 +1861,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* addc_inplace */
         0, /* i1 cuccaro */
+        1, /* i2 gidney */
         1, /* i3 gidney */
         1, /* i4 gidney */
         1, /* i5 gidney */
@@ -1844,6 +1898,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
 { /* CQ_RANK_QEC: fewest T-consuming operations */
     { /* parity */
         0, /* i1 chain */
+        0, /* i2 chain */
         0, /* i3 chain */
         0, /* i4 chain */
         0, /* i5 chain */
@@ -1878,6 +1933,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* bswap */
         0, /* i1: not defined */
+        0, /* i2: not defined */
         0, /* i3: not defined */
         0, /* i4: not defined */
         0, /* i5: not defined */
@@ -1912,6 +1968,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* bitreverse */
         0, /* i1 wiring */
+        0, /* i2 wiring */
         0, /* i3 wiring */
         0, /* i4 wiring */
         0, /* i5 wiring */
@@ -1946,6 +2003,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* zext */
         0, /* i1: not defined */
+        0, /* i2 wiring */
         0, /* i3 wiring */
         0, /* i4 wiring */
         0, /* i5 wiring */
@@ -1980,6 +2038,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sext */
         0, /* i1: not defined */
+        0, /* i2 chain */
         0, /* i3 chain */
         0, /* i4 chain */
         0, /* i5 chain */
@@ -2014,6 +2073,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* trunc */
         0, /* i1 wiring */
+        0, /* i2 wiring */
         0, /* i3 wiring */
         0, /* i4 wiring */
         0, /* i5 wiring */
@@ -2048,6 +2108,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* add */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2082,6 +2143,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sub */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2116,6 +2178,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* uadd_overflow */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2150,6 +2213,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sadd_overflow */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2184,6 +2248,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* usub_overflow */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2218,6 +2283,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ssub_overflow */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2252,6 +2318,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* uadd_sat */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2286,6 +2353,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sadd_sat */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2320,6 +2388,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* usub_sat */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2354,6 +2423,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ssub_sat */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         2, /* i3 ripple_and */
         2, /* i4 ripple_and */
         2, /* i5 ripple_and */
@@ -2388,6 +2458,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* and */
         0, /* i1 ccx */
+        0, /* i2 ccx */
         0, /* i3 ccx */
         0, /* i4 ccx */
         0, /* i5 ccx */
@@ -2422,6 +2493,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* or */
         0, /* i1 cx_cx_ccx */
+        0, /* i2 cx_cx_ccx */
         0, /* i3 cx_cx_ccx */
         0, /* i4 cx_cx_ccx */
         0, /* i5 cx_cx_ccx */
@@ -2456,6 +2528,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* xor */
         0, /* i1 cx_cx */
+        0, /* i2 cx_cx */
         0, /* i3 cx_cx */
         0, /* i4 cx_cx */
         0, /* i5 cx_cx */
@@ -2490,6 +2563,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* shl */
         0, /* i1 barrel */
+        0, /* i2 barrel */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -2524,6 +2598,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* lshr */
         0, /* i1 barrel */
+        0, /* i2 barrel */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -2558,6 +2633,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ashr */
         0, /* i1 barrel */
+        0, /* i2 barrel */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -2592,6 +2668,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* fshl */
         0, /* i1 barrel */
+        1, /* i2 barrel_fanout */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -2626,6 +2703,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* fshr */
         0, /* i1 barrel */
+        1, /* i2 barrel_fanout */
         1, /* i3 barrel_fanout */
         1, /* i4 barrel_fanout */
         2, /* i5 barrel_fanout_fold */
@@ -2660,6 +2738,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* udiv */
         0, /* i1 restoring_ripple */
+        0, /* i2 restoring_ripple */
         5, /* i3 restoring_ripple_and */
         5, /* i4 restoring_ripple_and */
         5, /* i5 restoring_ripple_and */
@@ -2694,6 +2773,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* urem */
         0, /* i1 restoring_ripple */
+        0, /* i2 restoring_ripple */
         5, /* i3 restoring_ripple_and */
         5, /* i4 restoring_ripple_and */
         5, /* i5 restoring_ripple_and */
@@ -2728,6 +2808,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sdiv */
         0, /* i1 restoring_ripple */
+        0, /* i2 restoring_ripple */
         5, /* i3 restoring_ripple_and */
         5, /* i4 restoring_ripple_and */
         5, /* i5 restoring_ripple_and */
@@ -2762,6 +2843,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* srem */
         0, /* i1 restoring_ripple */
+        0, /* i2 restoring_ripple */
         5, /* i3 restoring_ripple_and */
         5, /* i4 restoring_ripple_and */
         5, /* i5 restoring_ripple_and */
@@ -2796,6 +2878,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_eq */
         0, /* i1 chain */
+        0, /* i2 chain */
         0, /* i3 chain */
         1, /* i4 tree */
         1, /* i5 tree */
@@ -2830,6 +2913,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_ne */
         0, /* i1 chain */
+        0, /* i2 chain */
         0, /* i3 chain */
         1, /* i4 tree */
         1, /* i5 tree */
@@ -2864,6 +2948,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_ult */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         3, /* i3 ripple_and */
         3, /* i4 ripple_and */
         3, /* i5 ripple_and */
@@ -2898,6 +2983,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_ugt */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         3, /* i3 ripple_and */
         3, /* i4 ripple_and */
         3, /* i5 ripple_and */
@@ -2932,6 +3018,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_uge */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         3, /* i3 ripple_and */
         3, /* i4 ripple_and */
         3, /* i5 ripple_and */
@@ -2966,6 +3053,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_ule */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         3, /* i3 ripple_and */
         3, /* i4 ripple_and */
         3, /* i5 ripple_and */
@@ -3000,6 +3088,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_slt */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         3, /* i3 ripple_and */
         3, /* i4 ripple_and */
         3, /* i5 ripple_and */
@@ -3034,6 +3123,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_sgt */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         3, /* i3 ripple_and */
         3, /* i4 ripple_and */
         3, /* i5 ripple_and */
@@ -3068,6 +3158,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_sge */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         3, /* i3 ripple_and */
         3, /* i4 ripple_and */
         3, /* i5 ripple_and */
@@ -3102,6 +3193,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* icmp_sle */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         3, /* i3 ripple_and */
         3, /* i4 ripple_and */
         3, /* i5 ripple_and */
@@ -3136,6 +3228,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* select */
         0, /* i1 ccx2 */
+        1, /* i2 ccx2_fanout */
         1, /* i3 ccx2_fanout */
         1, /* i4 ccx2_fanout */
         3, /* i5 diff_fanout */
@@ -3170,6 +3263,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* smax */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         6, /* i3 ripple_and */
         6, /* i4 ripple_and */
         6, /* i5 ripple_and */
@@ -3204,6 +3298,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* smin */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         6, /* i3 ripple_and */
         6, /* i4 ripple_and */
         6, /* i5 ripple_and */
@@ -3238,6 +3333,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* umax */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         6, /* i3 ripple_and */
         6, /* i4 ripple_and */
         6, /* i5 ripple_and */
@@ -3272,6 +3368,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* umin */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         6, /* i3 ripple_and */
         6, /* i4 ripple_and */
         6, /* i5 ripple_and */
@@ -3306,6 +3403,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* abs */
         0, /* i1 ripple */
+        0, /* i2 ripple */
         4, /* i3 ripple_and */
         4, /* i4 ripple_and */
         4, /* i5 ripple_and */
@@ -3340,6 +3438,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ctpop */
         1, /* i1 csa_tree */
+        1, /* i2 csa_tree */
         1, /* i3 csa_tree */
         1, /* i4 csa_tree */
         1, /* i5 csa_tree */
@@ -3374,6 +3473,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* ctlz */
         0, /* i1 thermometer */
+        1, /* i2 priority_tree */
         1, /* i3 priority_tree */
         1, /* i4 priority_tree */
         1, /* i5 priority_tree */
@@ -3408,6 +3508,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* cttz */
         0, /* i1 thermometer */
+        1, /* i2 priority_tree */
         1, /* i3 priority_tree */
         1, /* i4 priority_tree */
         1, /* i5 priority_tree */
@@ -3442,6 +3543,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* mul */
         0, /* i1 shift_add */
+        0, /* i2 shift_add */
         0, /* i3 shift_add */
         0, /* i4 shift_add */
         1, /* i5 dadda_tree */
@@ -3476,6 +3578,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* umul_overflow */
         0, /* i1 shift_add */
+        0, /* i2 shift_add */
         1, /* i3 dadda_tree */
         1, /* i4 dadda_tree */
         1, /* i5 dadda_tree */
@@ -3510,6 +3613,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* smul_overflow */
         1, /* i1 dadda_tree */
+        0, /* i2 shift_add */
         1, /* i3 dadda_tree */
         1, /* i4 dadda_tree */
         1, /* i5 dadda_tree */
@@ -3544,6 +3648,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* angle_k */
         0, /* i1: not defined */
+        0, /* i2: not defined */
         0, /* i3: not defined */
         0, /* i4: not defined */
         0, /* i5: not defined */
@@ -3578,6 +3683,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* add_inplace */
         0, /* i1 cuccaro */
+        1, /* i2 gidney */
         1, /* i3 gidney */
         1, /* i4 gidney */
         1, /* i5 gidney */
@@ -3612,6 +3718,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* sub_inplace */
         0, /* i1 cuccaro */
+        1, /* i2 gidney */
         1, /* i3 gidney */
         1, /* i4 gidney */
         1, /* i5 gidney */
@@ -3646,6 +3753,7 @@ const uint8_t cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS] = {
     },
     { /* addc_inplace */
         0, /* i1 cuccaro */
+        1, /* i2 gidney */
         1, /* i3 gidney */
         1, /* i4 gidney */
         1, /* i5 gidney */
