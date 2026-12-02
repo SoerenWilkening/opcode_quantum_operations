@@ -24,6 +24,8 @@ static const hx_val zero;
 static hx_val ref_zero(const hx_val *a, uint32_t w) { (void)a; (void)w; return zero; }
 static hx_val ref_a0(const hx_val *a, uint32_t w) { (void)w; return a[0]; }
 static hx_val ref_and(const hx_val *a, uint32_t w) { (void)w; return hx_and(a[0], a[1]); }
+static hx_val ref_or(const hx_val *a, uint32_t w) { (void)w; return hx_xor(hx_xor(a[0], a[1]), hx_and(a[0], a[1])); }
+static hx_val ref_sel(const hx_val *a, uint32_t w) { (void)w; return a[0].l[0] & 1 ? a[1] : a[2]; }
 
 /* A literal of width bits from a sample value. */
 #define LN(bits, v) (CQRT_UINT(bits))hx_u128(v)
@@ -39,18 +41,35 @@ static uint64_t A(void) { return (uint64_t)(uintptr_t)buf; }
     static void name##_fi(int32_t o, const int32_t *a, uint32_t w) { (void)o; (void)a; (void)w; X; B; X; E; } \
     static void name##_if(int32_t o, const int32_t *a, uint32_t w) { (void)o; (void)a; (void)w; B; X; E; X; }
 
+/* and, or, select: the _unc clears by and__adj and needs o = f(args) (ABI §2), so it is no X for FAM. F makes t,
+ * U is its _unc; every case is o ^= f through a copy of t, and t reads 0 at the end. _in: forward, use, _unc in
+ * a region (replayed _unc, use, forward: that forward clears, src/templates/tpl.h). _out: only the _unc in one
+ * (o ^= f on an o that holds f). _fw: only the forward (|0> until the end, then f). _nest: the use in an inner
+ * region. _uf: the _unc of one rail then the forward of another. _dbl: inverted twice, so forward. */
+#define TZ assert(hx_eq(hx_from_rail((int32_t)t), zero)); cqrt_free(t)
+#define TREG(name, n, F, U) \
+static void name##_in(int32_t o, const int32_t *a, uint32_t w) { (void)w; B; uint32_t t = F; cqrt_copy_##n(t, o); U; E; TZ; } \
+static void name##_out(int32_t o, const int32_t *a, uint32_t w) { (void)w; uint32_t t = F; cqrt_copy_##n(t, o); B; U; E; TZ; } \
+static void name##_fw(int32_t o, const int32_t *a, uint32_t w) { (void)w; B; uint32_t t = F; \
+    assert(hx_eq(hx_from_rail((int32_t)t), zero)); E; cqrt_copy_##n(t, o); U; TZ; } \
+static void name##_nest(int32_t o, const int32_t *a, uint32_t w) { (void)w; B; uint32_t t = F; B; cqrt_copy_##n(t, o); E; U; E; TZ; } \
+static void name##_uf(int32_t o, const int32_t *a, uint32_t w) { (void)w; uint32_t t = F, s = t; cqrt_copy_##n(t, o); \
+    B; U; t = F; E; assert(hx_eq(hx_from_rail((int32_t)s), zero)); cqrt_free(s); U; TZ; } \
+static void name##_dbl(int32_t o, const int32_t *a, uint32_t w) { (void)w; B; B; uint32_t t = F; cqrt_copy_##n(t, o); U; E; E; TZ; }
+#define TROWS(name, label, na, ref, ctl) \
+        { { label " in/out", na, 0, name##_in, name##_out, ref }, ctl }, \
+        { { label " forward/nested", na, 0, name##_fw, name##_nest, ref }, ctl }, \
+        { { label " unc+forward/twice", na, 0, name##_uf, name##_dbl, ref }, ctl },
+
 #define FAMS(n, bits, L) \
 FAM(copy_##n, cqrt_copy_##n(a[0], o)) \
 FAM(copyc_##n, cqrt_copy_##n##_controlled(a[0], a[1], o)) \
 FAM(xorc_##n, cqrt_xorc_##n(o, L(bits, hx_sample[0]))) \
 FAM(xorcc_##n, cqrt_xorc_##n##_controlled(a[0], o, L(bits, hx_sample[1]))) \
-/* and: its _unc clears by and__adj and needs o = a & b (ABI §2), so it is no X for FAM. Forward, copy, _unc \
- * with all three in a region, and with only the _unc in one (replayed inverted it is o ^= f): each o ^= a & b. */ \
-static void and_##n##_in(int32_t o, const int32_t *a, uint32_t w) { (void)w; B; uint32_t t = cq_template_and_##n(a[0], a[1]); \
-    cqrt_copy_##n(t, o); cq_template_and_##n##_unc(t, a[0], a[1]); cqrt_free(t); E; } \
-static void and_##n##_out(int32_t o, const int32_t *a, uint32_t w) { (void)w; uint32_t t = cq_template_and_##n(a[0], a[1]); \
-    cqrt_copy_##n(t, o); B; cq_template_and_##n##_unc(t, a[0], a[1]); E; \
-    assert(hx_eq(hx_from_rail((int32_t)t), zero)); cqrt_free(t); } \
+TREG(and_##n, n, cq_template_and_##n(a[0], a[1]), cq_template_and_##n##_unc(t, a[0], a[1])) \
+TREG(or_##n, n, cq_template_or_##n(a[0], a[1]), cq_template_or_##n##_unc(t, a[0], a[1])) \
+TREG(sel_##n, n, cq_template_select_##n(a[0], a[1], a[2]), cq_template_select_##n##_unc(t, a[0], a[1], a[2])) \
+TREG(selhl_##n, n, cq_template_select_##n##_hl(a[0], a[1], L(bits, hx_sample[2])), cq_template_select_##n##_hl_unc(t, a[0], a[1], L(bits, hx_sample[2]))) \
 FAM(andhl_##n, cq_template_and_##n##_hl_unc(o, a[0], L(bits, hx_sample[1]))) \
 FAM(add_##n, cq_template_add_##n##_unc(o, a[0], a[1])) \
 FAM(sublh_##n, cq_template_sub_##n##_lh_unc(o, L(bits, hx_sample[0]), a[1])) \
@@ -77,7 +96,8 @@ static void check_##n(void) { \
         { { "copy_controlled " #n, 2, 0, copyc_##n##_fi, copyc_##n##_if, ref_zero }, 1 }, \
         { { "xorc " #n, 1, 0, xorc_##n##_fi, xorc_##n##_if, ref_zero }, 0 }, \
         { { "xorc_controlled " #n, 2, 0, xorcc_##n##_fi, xorcc_##n##_if, ref_zero }, 1 }, \
-        { { "and " #n, 2, 0, and_##n##_in, and_##n##_out, ref_and }, 0 }, \
+        TROWS(and_##n, "and " #n, 2, ref_and, 0) TROWS(or_##n, "or " #n, 2, ref_or, 0) \
+        TROWS(sel_##n, "select " #n, 3, ref_sel, 1) TROWS(selhl_##n, "select_hl " #n, 3, ref_sel, 1) \
         { { "and_hl " #n, 2, 0, andhl_##n##_fi, andhl_##n##_if, ref_zero }, 0 }, \
         { { "add " #n, 2, 0, add_##n##_fi, add_##n##_if, ref_zero }, 0 }, \
         { { "sub_lh " #n, 2, 0, sublh_##n##_fi, sublh_##n##_if, ref_zero }, 0 }, \
@@ -91,8 +111,8 @@ static void check_##n(void) { \
         { { "copy inverted " #n, 1, 0, copy1_##n, NULL, ref_a0 }, 0 }, \
     }; \
     for (unsigned k = 0; k < sizeof t / sizeof *t; k++) \
-        assert(hx_run_w(&t[k].op, bits, t[k].ctl ? (const uint32_t[]){ 1, 0 } : NULL, 0, NULL) == HX_OK); \
-    printf("%-5s copy xorc [_controlled], and, and_hl, add, sub_lh, shl, load_unc, swap, forward add/load: ok\n", #n); \
+        assert(hx_run_w(&t[k].op, bits, t[k].ctl ? (const uint32_t[HX_MAX_ARGS]){ 1 } : NULL, 0, NULL) == HX_OK); \
+    printf("%-5s copy xorc [_controlled], and/or/select regions, and_hl, add, sub_lh, shl, load_unc, swap, forward add/load: ok\n", #n); \
 }
 FAMS(i1, 1, LN)
 FAMS(i7, 7, LN)
@@ -124,6 +144,34 @@ static void check_misc(void) {
     };
     for (unsigned k = 0; k < sizeof t / sizeof *t; k++) assert(hx_run(&t[k].op, t[k].w, 0, NULL) == HX_OK);
     printf("i1 logic, zext/sext/trunc, bswap i16/i64: ok\n");
+}
+
+/* Cost: forward, use, _unc with every operand a qubit takes as many T-consuming operations (ccx, and__body)
+ * inside an inverted region as forward: the replayed forward clears by and__adj. */
+#define COST(n, sel, F, U) do { \
+    uint64_t T[2]; \
+    for (int inv = 0; inv < 2; inv++) { \
+        cq_replay_reset(); \
+        uint32_t a[3] = { sel ? cqrt_alloc_i1(1) : cqrt_alloc_##n(5), cqrt_alloc_##n(3), cqrt_alloc_##n(6) }, o = cqrt_alloc_##n(0); \
+        if (sel) cqrt_ry_i1(a[0], 0.0); else cqrt_ry_##n(a[0], 0.0); \
+        cqrt_ry_##n(a[1], 0.0); cqrt_ry_##n(a[2], 0.0); cqrt_ry_##n(o, 0.0); \
+        uint64_t t0 = cq_replay_t_ops(); \
+        if (inv) B; \
+        uint32_t t = F; cqrt_copy_##n(t, o); U; \
+        if (inv) E; \
+        T[inv] = cq_replay_t_ops() - t0; \
+        TZ; cqrt_free(a[0]); cqrt_free(a[1]); cqrt_free(a[2]); cqrt_free(o); \
+    } \
+    if (!T[0] || T[1] != T[0]) { fprintf(stderr, "cost " #F ": forward %llu, inverted %llu\n", (unsigned long long)T[0], (unsigned long long)T[1]); abort(); } \
+} while (0)
+#define COSTS(n, bits) \
+    COST(n, 0, cq_template_and_##n(a[0], a[1]), cq_template_and_##n##_unc(t, a[0], a[1])); \
+    COST(n, 0, cq_template_or_##n(a[0], a[1]), cq_template_or_##n##_unc(t, a[0], a[1])); \
+    COST(n, 1, cq_template_select_##n(a[0], a[1], a[2]), cq_template_select_##n##_unc(t, a[0], a[1], a[2])); \
+    COST(n, 1, cq_template_select_##n##_hl(a[0], a[1], 9), cq_template_select_##n##_hl_unc(t, a[0], a[1], 9))
+static void check_cost(void) {
+    COSTS(i1, 1); COSTS(i7, 7); COSTS(i16, 16); COSTS(i64, 64);
+    printf("and, or, select: a region costs inverted what it costs forward: ok\n");
 }
 
 /* Two calls that do not commute: b ^= a, then c ^= b. Inverted, c ^= b runs first, on b's value
@@ -290,6 +338,7 @@ int main(void) {
     check_i200();
     hx_max_samples = 0;
     check_misc();
+    check_cost();
     check_order();
     check_rotations();
     check_at_call();

@@ -117,7 +117,7 @@ extern const uint8_t  cq_kernel_choice[CQ_RANKS][CQ_KOP_COUNT][CQ_NWIDTHS];   /*
 const cq_kernel *cq_kernel_pick(int op, uint32_t w);
 /* The clear of op, for a template's _unc called directly (tpl.h): o holds f(args) (the _unc precondition,
  * ABI §2) and goes to |0>, the ANDs onto o undone by and__adj (no T state). Not o ^= f: on any other o it
- * is wrong, so never for a call replayed inverted. NULL: op has none, its _unc is the kernel's unc or emit.
+ * is wrong, so for a call replayed inverted only under a record that o holds f(args) (cq_hold_take). NULL: op has none, its _unc is the kernel's unc or emit.
  * and, or and select have one: each result bit is one AND of two qubits beside CX terms. */
 cq_kernel_fn cq_kernel_clear(int op);
 

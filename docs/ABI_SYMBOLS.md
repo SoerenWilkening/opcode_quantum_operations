@@ -209,8 +209,14 @@ The ABI defines this family by a rule, not a list.
   qubits beside CX terms, so after those CX the AND is undone on o itself by `and__adj`, which takes
   no T state, and o is a classical 0 again. On an o that holds anything else this is wrong (the
   replay backend aborts). Where an operand or o is classical the fold is the XOR map as before, and
-  so is every `_unc` and forward template that `cq_invert` replays inverted (ABI §1.13), and the
-  `_unc` of every other template. Against the ABI text: §0 "`_unc` is the gate list of its forward
+  so is the `_unc` of every other template. Inside a `cq_invert` region (ABI §1.13) a replayed `_unc`
+  is the XOR map; where its o is |0> (every bit a classical 0) the backend records that o then holds
+  f(args). A forward replayed inverted clears by `and__adj` too when that record is still true (o and
+  the operands have the recorded bits and no gate has targeted one of their qubits since; a literal
+  matches by value), so the region forward, uses, `_unc` takes the same T-consuming operations inverted
+  as forward. Otherwise it is the XOR map: a region with only the forward, an o that was not |0> at
+  the replayed `_unc`, an operand or o targeted by a gate in between (even if restored), a flush point
+  (measurement, bus store, effect entry) between the two. Against the ABI text: §0 "`_unc` is the gate list of its forward
   form (the same XOR map)" and the gate-set rule (X, CX, CCX) do not name this; the naming table's
   "implementations may share it" allows it. The ABI should say that `_unc` may use its precondition.
 - `_controlled`: none. ABI:198 "`_controlled` exists for core gates only, never for a template";

@@ -28,6 +28,43 @@ static void *grow(void *p, uint32_t *cap, uint32_t n, size_t sz) {
 
 int cq_inv_open(void) { return depth > 0; }
 
+/* ---- Holds (cq_rt.h): the bits of h[0..nh) when h[0] was seen to hold f(h[1..]), and the gate stamp. The
+ * record is true while those rails have these bits and no gate has targeted one of their qubits since (the
+ * emitter's stamps, as for a derivation note), whatever else ran; so a literal's rail matches by value.
+ * shortcut: a flat list searched from the end (regions nest, so the match is the last one); index it by o
+ * if a region ever undoes thousands of results in the order it made them. */
+typedef struct { uint32_t o, n; int op; uint64_t stamp; cq_bit *b; } hold;
+static hold    *holds;
+static uint32_t nholds, capholds;
+
+void cq_hold_set(int op, const uint32_t *h, int nh) {
+    hold x = { h[0], 0, op, cq_gate_stamp() + 1, NULL };
+    for (int j = 0; j < nh; j++) x.n += cq_rail_width((int32_t)h[j]);
+    if (!(x.b = malloc(x.n * sizeof *x.b))) { fprintf(stderr, "cq_runtime: invert: out of memory\n"); abort(); }
+    for (int j = 0, k = 0; j < nh; j++)
+        for (uint32_t i = 0, w = cq_rail_width((int32_t)h[j]); i < w; i++) x.b[k++] = cq_rail_bits((int32_t)h[j])[i];
+    holds = grow(holds, &capholds, nholds, sizeof *holds);
+    holds[nholds++] = x;
+}
+
+int cq_hold_take(int op, const uint32_t *h, int nh) {
+    for (uint32_t i = nholds; i-- > 0; ) {
+        if (holds[i].o != h[0]) continue;
+        hold x = holds[i];
+        holds[i] = holds[--nholds];
+        uint32_t k = 0;
+        int ok = x.op == op;
+        for (int j = 0; ok && j < nh; j++) {
+            const cq_bit *b = cq_rail_bits((int32_t)h[j]);
+            for (uint32_t q = 0, w = cq_rail_width((int32_t)h[j]); ok && q < w; q++, k++)
+                ok = k < x.n && b[q].kind == x.b[k].kind && (!cq_bit_is_q(b[q]) || (b[q].q == x.b[k].q && cq_qubit_stamp(b[q].q) < x.stamp));
+        }
+        free(x.b);
+        return ok && k == x.n;
+    }
+    return 0;
+}
+
 static void run(const cq_call *k, int inv) {
     cq_cells(k->h, k->ro, k->rw, 1);   /* a cell handle means its cells as they are when the call runs */
     if (k->name) cq_op_begin(k->name, 0, k->h, 6);
@@ -66,6 +103,7 @@ static void run_all(void) {
     }
     while (f < nfrees) cq_rail_free(hs[f++].h);
     free(hs);
+    while (nholds) free(holds[--nholds].b);
     nfrees = 0;
     nrecs = 0;
     depth = d;
