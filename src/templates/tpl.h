@@ -53,7 +53,7 @@ static inline uint32_t cq_tpl_run(int op, uint32_t w, uint32_t o, const uint32_t
     const int zero = unc == 2 && clr && cq_rail_zero((int32_t)o), held = unc == 3 && clr && cq_hold_take(op, oh, 1 + kop->nargs);
     if (unc == 3) unc = 0;   /* a forward in every other respect */
     /* The derivation note (cq_rt.h) of a forward add, sub or select into a |0> o, from the operands as they are now. */
-    int note = !unc && w == 64 && (op == CQ_KOP_ARITH_add || op == CQ_KOP_ARITH_sub || op == CQ_KOP_SELECT) && cq_rail_zero((int32_t)o);
+    int note = !unc && w == 64 && (op == CQ_KOP_ARITH_add || op == CQ_KOP_ARITH_sub || op == CQ_KOP_SELECT) && cq_note_zero((int32_t)o);
     cq_note nt = note ? cq_note_tpl(op, args) : (cq_note){ -1, { { 0, 0 } } };
     /* ABI §1.10 "Data": what the result can hold. select: either arm; add, sub: the kept note; any template:
      * data if every operand is, else unknown. */

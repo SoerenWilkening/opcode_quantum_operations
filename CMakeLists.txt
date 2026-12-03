@@ -272,6 +272,11 @@ add_test(NAME cell_count COMMAND sh -c "CQ_COUNT=cell_c.out \"$1\" cell && CQ_CO
 add_test(NAME cell_trace COMMAND sh -c "CQ_TRACE=cell_c.trace \"$1\" cell && CQ_TRACE=cell_s.trace \"$1\" swap && grep -cE '^(RY|CRY|MZ|# STAGE: logical)' cell_c.trace > cell_c.n && grep -cE '^(RY|CRY|MZ|# STAGE: logical)' cell_s.trace > cell_s.n && cmp cell_c.n cell_s.n && [ \"$(cat cell_c.n)\" -gt 0 ]"
   cell_trace $<TARGET_FILE:cell_trace>)
 
+# The counting backend's bulk count of an access against its gate-by-gate count, and its partial reports.
+add_executable(count_bulk tests/count_bulk.c)
+target_link_libraries(count_bulk cq_backend cq_gates_count)
+add_test(NAME count_bulk COMMAND count_bulk)
+
 # Compare, select, min/max, abs: src/kernels/cmp.c in the runtime, src/templates/cmp.c.
 target_sources(cq_backend PRIVATE src/kernels/cmp.c)
 target_sources(cq_backend PRIVATE src/templates/cmp.c)

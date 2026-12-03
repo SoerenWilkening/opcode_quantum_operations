@@ -154,6 +154,13 @@ static void repoint(int cv, int plain, int between) {
     assert(cq_qram_leaves && cq_qram_leaves <= sizeof oA);   /* the forward run's bound, not the memory */
     assert(mem(P, 8) == (cv || !between ? A : C) && mem(A, 1) == 22 && mem(B, 1) == 0x80 + 42 && mem(C, 1) == 0x47);
     assert(peek(tr[0]) == 0 && peek(tr[1]) == 0);
+    /* A later forward run: r is the same rail, |0> again but no longer classical bits; the pointer loaded into
+     * it must still be noted, so the accesses through it take the objects' bound, not the memory. */
+    cq_qram_leaves = 0;
+    cqrt_keep_begin(id); repoint_region(c, plain, v, vb, tr); cqrt_keep_end();
+    assert(cq_qram_leaves && cq_qram_leaves <= 3 * sizeof oA);
+    cqrt_invert_begin(); cqrt_keep_begin(id); repoint_region(c, plain, v, vb, tr); cqrt_keep_end(); cqrt_invert_end();
+    assert(mem(P, 8) == (cv || !between ? A : C) && mem(A, 1) == 22 && peek(tr[0]) == 0 && peek(tr[1]) == 0);
     cqrt_keep_begin(id);   /* r, t, then the two slots */
     assert(cqrt_keep_i64() == (int32_t)tr[0] && cqrt_keep_i8() == (int32_t)tr[1] && peek((uint32_t)cqrt_keep_i8()) == 0 && peek((uint32_t)cqrt_keep_i64()) == 0);
     cqrt_keep_end();

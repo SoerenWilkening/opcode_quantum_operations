@@ -19,6 +19,9 @@ enum { AHEAD = 16 };   /* takes, or tape gates (src/kernels/adder.c), ahead */
 static uint64_t *last;
 static uint32_t  cap_last;
 __attribute__((weak)) void cq_gates_soon(uint32_t q) { (void)q; }
+__attribute__((weak)) int cq_gates_bulk(void) { return 0; }
+__attribute__((weak)) void cq_gates_add(uint64_t x, uint64_t cnot, uint64_t ccx) { (void)x; (void)cnot; (void)ccx; }
+__attribute__((weak)) uint64_t cq_gates_layers(const uint32_t *q, size_t n, uint64_t set) { (void)q; (void)n; (void)set; return 0; }
 static void soon(uint32_t q) {
     __builtin_prefetch(&is_free[q], 1);
     if (q < cap_last) __builtin_prefetch(&last[q], 1);
@@ -104,19 +107,25 @@ static uint32_t take_sliced(uint32_t p, uint64_t by) {   /* by: the layer of the
     return q;
 }
 
+static void mint(void) {   /* room for index minted in the dense pool */
+    if (minted < cap) return;
+    if (cap > UINT32_MAX / 2) die("qubit pool exhausted");
+    cap = cap ? 2 * cap : 64;
+    stack = realloc(stack, cap * sizeof *stack);
+    is_free = realloc(is_free, cap);
+    if (!stack || !is_free) die("out of memory");
+}
 static uint32_t take(uint32_t p, uint64_t by) {
     if (cq_rank == CQ_RANK_QEC) return take_sliced(p, by);
     if (n_free > AHEAD) soon(stack[n_free - 1 - AHEAD]);
     if (n_free) { uint32_t q = stack[--n_free]; is_free[q] = 0; return q; }
-    if (minted == cap) {
-        if (cap > UINT32_MAX / 2) die("qubit pool exhausted");
-        cap = cap ? 2 * cap : 64;
-        stack = realloc(stack, cap * sizeof *stack);
-        is_free = realloc(is_free, cap);
-        if (!stack || !is_free) die("out of memory");
-    }
+    mint();
     is_free[minted] = 0;
     return minted++;
+}
+const uint32_t *cq_pool_top(uint32_t n) {
+    while (n_free < n) { mint(); is_free[minted] = 1; stack[n_free++] = minted++; }
+    return &stack[n_free - n];
 }
 uint32_t cq_pool_take(void) { return take(0, UINT64_MAX); }
 
@@ -172,6 +181,12 @@ static void force(cq_bit *b, uint32_t p, uint64_t by) {   /* sliced: p the block
     if (one) { __quantum__qis__x__body(b->q); tick(b->q, b->q, b->q); }
 }
 void cq_get_qubit(cq_bit *b) { force(b, b->q, UINT64_MAX); }
+int cq_target(cq_bit *t) {
+    int one = t->kind == CQ_BIT_ONE;
+    if (cq_bit_is_q(*t)) { stamp(t->q); return 0; }
+    *t = (cq_bit){ CQ_BIT_Q, stamp(take(0, UINT64_MAX)) };
+    return one;
+}
 
 void cq_x(cq_bit *t) {
     if (cq_bit_is_q(*t)) { __quantum__qis__x__body(stamp(t->q)); tick(t->q, t->q, t->q); }

@@ -5,11 +5,13 @@
  * bit pattern can reach (ABI §1.10 "The memory size"). Every ancilla is
  * taken from one tape A and released only when the call ends, so no ancilla is reused within the
  * call: a reused qubit would carry its last layer and break the note's schedule. */
+#include <execinfo.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "cq_config.h"
 #include "cq_bus.h"
+#include "cq_gates.h"
 #include "kernels.h"
 
 static void die(const char *msg, unsigned long long v) {
@@ -43,7 +45,20 @@ static int by_addr(const void *x, const void *y) {
     return (a > b) - (a < b);
 }
 
+/* Bulk counting (cq_gates_bulk: the counting backend). PLANE, LOAD and BCAST are not emitted: their gates
+ * are added up here in closed form. Every bit of h and of a cell that a gate would have given a qubit takes
+ * one (cq_target), so the cells and the rails end as the emitted access leaves them; the ancillas are only
+ * counted (anc), and the pool made as large as if they had been taken (cq_pool_top). The numbers depend on the data:
+ * on the kind (0, 1, qubit) of every reachable cell bit and of every bit of h, and on which leaves share
+ * a cell. Exact for the gates per kind and the qubits. depth: an upper bound, the sum of each stage's own
+ * depth (a cell bit that ov leaves share: ov layers) on top of the latest layer of any qubit the stages
+ * touch. The address side (subtract, compare, DECODE and their undo) is emitted gate by gate either way. */
+typedef struct { uint64_t x, cnot, ccx, depth, anc; uint8_t *uq; } bulk;   /* uq[i]: bit i's N-1 copies in U are qubits */
+static uint32_t clog2(uint64_t n) { return n > 1 ? 64 - (uint32_t)__builtin_clzll(n - 1) : 0; }
+
 typedef struct {
+    bulk *bk;              /* non-NULL: count, do not emit */
+    uint32_t ov;           /* bulk: the most leaves that share one cell */
     uint32_t N, S, wb;     /* leaves; cells and bits per leaf (wb: 8S for a store, else w) */
     cq_bit **G;            /* the flag plane: G[a*wb + i] */
     cq_bit *cell;          /* 8 bits per distinct reachable cell */
@@ -71,6 +86,22 @@ static void and_pass(const qram *r, cq_bit *t, cq_bit **X, uint32_t *n) {
 /* LOAD(y): y_i ^= bit i of the flagged leaf. The AND is undone in its forward order, not
  * reversed: with overlapping leaves (§4.4) that is the order the note measured, 2(m-1) -> m-1. */
 static void load(const qram *r, cq_bit *y, cq_bit *t, cq_bit **X, uint32_t *n) {
+    if (r->bk) {   /* 2 nq CCX (nq: unknown cell bits); per bit with m > 0 tree inputs 2(m-1) + 1 CX */
+        uint64_t nq = 0;
+        uint32_t mx = 0, x = 0;
+        for (uint32_t i = 0; i < r->wb; i++) {
+            uint32_t m = 0;
+            for (uint32_t a = 0; a < r->N; a++) { const cq_bit *k = kappa(r, a, i); nq += cq_bit_is_q(*k); m += k->kind != CQ_BIT_ZERO; }
+            if (!m) continue;
+            r->bk->cnot += 2 * (uint64_t)(m - 1) + 1;
+            if (cq_target(&y[i])) { r->bk->x++; x = 1; }
+            if (m > mx) mx = m;
+        }
+        r->bk->anc += nq;   /* t */
+        r->bk->ccx += 2 * nq;
+        r->bk->depth += 2 * r->ov + 2 * clog2(mx) + 1 + x;
+        return;
+    }
     cq_tape T = { 0 };
     and_pass(r, t, X, n);
     for (uint32_t i = 0; i < r->wb; i++)   /* TREE, in place: x[0] ends as the parity */
@@ -84,6 +115,20 @@ static void load(const qram *r, cq_bit *y, cq_bit *t, cq_bit **X, uint32_t *n) {
 
 /* BCAST(s): cell bit i of every leaf ^= flag ∧ s_i, s_i copied to N places in U (from A). */
 static void bcast(const qram *r, const cq_bit *s, cq_bit *U) {
+    if (r->bk) {   /* per bit: a qubit s_i 2(N-1) CX and N CCX, a 1 N CX, a 0 nothing */
+        uint32_t x = 0;
+        for (uint32_t i = 0; i < r->wb; i++) {
+            if (s[i].kind == CQ_BIT_ZERO) continue;
+            if (cq_bit_is_q(s[i])) {
+                if (!r->bk->uq[i]) { r->bk->uq[i] = 1; r->bk->anc += r->N - 1; }   /* once: the second BCAST of a swap has them */
+                r->bk->cnot += 2 * (uint64_t)(r->N - 1);
+                r->bk->ccx += r->N;
+            } else r->bk->cnot += r->N;
+            for (uint32_t a = 0; a < r->N; a++) if (cq_target(kappa(r, a, i))) { r->bk->x++; x = 1; }
+        }
+        r->bk->depth += 2 * clog2(r->N) + r->ov + x;
+        return;
+    }
     cq_tape C = { 0 };
     const cq_bit **u = alloc(r->N, sizeof *u);
     for (uint32_t i = 0; i < r->wb; i++) {
@@ -184,6 +229,15 @@ static int objects(cq_note nt, const cq_bit *addr, uint64_t base, uint64_t qm, o
 }
 
 void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t w, uint32_t sl, int inv, const cq_note *ntp, int keep) {
+    /* CQ_QRAM_TRACE=N: the call stack of the N-th access (N: its line among CQ_QRAM_DEBUG's, from 1) on stderr.
+     * An access recorded in a cqrt_invert region runs, and is traced, from the region's end. */
+    static uint64_t seq, trace = ~0ull;
+    if (trace == ~0ull) { const char *e = getenv("CQ_QRAM_TRACE"); trace = e ? strtoull(e, NULL, 10) : 0; }
+    if (++seq == trace) {
+        void *pc[128];
+        fprintf(stderr, "cq_qram: access %llu, called from:\n", (unsigned long long)seq);
+        backtrace_symbols_fd(pc, backtrace(pc, 128), 2);
+    }
     cq_note nt = ntp ? *ntp : cq_note_get((int32_t)ah);
     const cq_bit *addr = cq_rail_bits((int32_t)ah);
     cq_bit *h = cq_rail_bits((int32_t)hh);
@@ -209,7 +263,7 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
     }
     cq_host_freeze(1);   /* off at the end of this function, its only exit from here on */
     cq_tape A = { 0 };
-    qram r = { N, S, op == CQ_BUS_STORE ? 8 * S : w, NULL, NULL, NULL, &A };
+    qram r = { NULL, 0, N, S, op == CQ_BUS_STORE ? 8 * S : w, NULL, NULL, NULL, &A };
     for (int j = 0; j < m; j++) if (ob[j].keep) tree += ob[j].cnt;   /* decode fills cnt flags before the keep are picked */
     cq_bit **f = alloc(m ? (size_t)tree : N, sizeof *f);      /* their flags */
 
@@ -278,7 +332,7 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
     const cq_note null = { 0, { { 0, 0 } } };
     int32_t th = sl ? (int32_t)sl : (int32_t)hh;   /* the rail the cells' content goes to: a tape slot is noted as h is */
     uint32_t tw = sl ? 8 * S : w;
-    int zero = cq_rail_zero(th), dh = op == CQ_BUS_SWAP || sl || (op == CQ_BUS_LOAD && zero);
+    int zero = cq_note_zero(th), dh = op == CQ_BUS_SWAP || sl || (op == CQ_BUS_LOAD && zero);
     cq_note cn = cq_note_content((int32_t)hh), ct, cu = zero ? null : cq_note_content(th);
     int weak = !(w == 64 && cq_note_get((int32_t)hh).n > 0);
     if (sl && inv) {   /* the inverse: the slot gets cells ^ v, the cells what the slot holds */
@@ -305,24 +359,39 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
     free(cq);
 
     /* PLANE: wb copies of each flag, so no flag controls two gates in one layer. */
-    r.G = alloc((size_t)N * r.wb, sizeof *r.G);
-    for (uint32_t a = 0; a < N; a++) {
-        cq_bit *cp = r.wb > 1 ? cq_tape_fanout(&A, f[a], r.wb - 1) : NULL;
-        r.G[(size_t)a * r.wb] = f[a];
-        for (uint32_t i = 1; i < r.wb; i++) r.G[(size_t)a * r.wb + i] = &cp[i - 1];
+    bulk bk = { 0, 0, 0, 0, 0, NULL };
+    cq_bit *U = NULL, *ts = NULL;
+    int count = cq_gates_bulk() && cq_rank == CQ_RANK_DEPTH;
+    for (uint32_t a = 0; a < N; a++) count &= cq_bit_is_q(*f[a]);   /* a classical flag (a leaf alone in its object) folds its gates */
+    if (count) {
+        uint32_t *cover = alloc(nc, sizeof *cover);
+        for (size_t k = 0; k < (size_t)N * S; k++) if (++cover[r.at[k]] > r.ov) r.ov = cover[r.at[k]];
+        free(cover);
+        r.bk = &bk;
+        bk.uq = alloc(r.wb, 1);
+        bk.anc = (uint64_t)N * (r.wb - 1);
+        bk.cnot = 2 * bk.anc;   /* with its undo */
+        bk.depth = 2 * clog2(r.wb) + 2 * (op == CQ_BUS_STORE);   /* a store's two CX layers below are emitted */
+    } else {
+        r.G = alloc((size_t)N * r.wb, sizeof *r.G);
+        for (uint32_t a = 0; a < N; a++) {
+            cq_bit *cp = r.wb > 1 ? cq_tape_fanout(&A, f[a], r.wb - 1) : NULL;
+            r.G[(size_t)a * r.wb] = f[a];
+            for (uint32_t i = 1; i < r.wb; i++) r.G[(size_t)a * r.wb + i] = &cp[i - 1];
+        }
     }
-    free(f); free(la);
+    free(la);
 
-    cq_bit **X = alloc((size_t)N * r.wb, sizeof *X), *t = cq_tape_bits(&A, N * r.wb);
+    cq_bit **X = count ? NULL : alloc((size_t)N * r.wb, sizeof *X), *t = count ? NULL : cq_tape_bits(&A, N * r.wb);
     uint32_t *n = alloc(r.wb, sizeof *n);
     if (op == CQ_BUS_LOAD) load(&r, h, t, X, n);
     else {
         /* Every reachable cell becomes QUANTUM (Overlay); a HOST bit gets its qubit from the
          * emitter when a gate first targets it. */
-        cq_bit *U = cq_tape_bits(&A, r.wb * (N - 1));
+        if (!count) U = cq_tape_bits(&A, r.wb * (N - 1));
         if (op == CQ_BUS_SWAP) { bcast(&r, h, U); load(&r, h, t, X, n); bcast(&r, h, U); }
         else {   /* store: ts = old cells, then cells ^= ts ^ v = old ^ v, so they hold v */
-            cq_bit *ts = cq_rail_bits(sl ? (int32_t)sl : cq_rail_alloc(8 * S, NULL));
+            ts = cq_rail_bits(sl ? (int32_t)sl : cq_rail_alloc(8 * S, NULL));
             if (!inv) load(&r, ts, t, X, n);
             for (uint32_t i = 0; i < w; i++) cq_cx(&h[i], &ts[i]);
             bcast(&r, ts, U);
@@ -347,6 +416,22 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
             cq_cell_note_set(rs[k].a, &u, (ct.n > 0 && ow) || (cn.n > 0 && weak && !covered));
         }
     }
+    if (count) {   /* every qubit the counted stages touch: from the latest of their layers, bk.depth more */
+        const struct { const cq_bit *b; size_t n; } sp[] = { { r.cell, (size_t)8 * nc }, { h, w }, { ts, ts ? 8 * S : 0 } };
+        const uint32_t *anc = cq_pool_top((uint32_t)bk.anc);
+        uint32_t *tq = alloc((size_t)N + 8 * nc + w + 8 * S, sizeof *tq);
+        size_t nt = 0;
+        for (uint32_t a = 0; a < N; a++) tq[nt++] = f[a]->q;
+        for (size_t j = 0; j < sizeof sp / sizeof *sp; j++)
+            for (size_t k = 0; k < sp[j].n; k++) if (cq_bit_is_q(sp[j].b[k])) tq[nt++] = sp[j].b[k].q;
+        uint64_t L = cq_gates_layers(anc, bk.anc, 0), l = cq_gates_layers(tq, nt, 0);
+        L = (l > L ? l : L) + bk.depth;
+        cq_gates_layers(anc, bk.anc, L);
+        cq_gates_layers(tq, nt, L);
+        cq_gates_add(bk.x, bk.cnot, bk.ccx);
+        free(bk.uq); free(tq);
+    }
+    free(f);
     cq_tape_undo(&A);   /* PLANE and DECODE reversed; every ancilla back to the pool */
     cq_host_freeze(0);
     if (toh) cq_note_set(th, &hn);

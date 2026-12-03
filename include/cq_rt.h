@@ -54,6 +54,14 @@ void cq_ry    (double theta, cq_bit *t);
 void cq_ry_ctl(double theta, const cq_bit *c, cq_bit *t);
 void cq_rz    (double theta, cq_bit *t);
 void cq_get_qubit(cq_bit *b);           /* classical -> Q: pool index, x if ONE; no-op on Q */
+/* What a gate with qubit controls does to its target t, without the gate, for a caller that counts its gates
+ * in bulk (cq_gates_bulk, src/qram.c): t takes a qubit if it has none, and the gate stamp. Returns 1 if t
+ * was a classical ONE: the emitter's x on the new qubit is the caller's to count. Dense pool only. */
+int  cq_target(cq_bit *t);
+/* The n indices the next n takes would give, minting what the pool lacks; none is taken (the ancillas of
+ * gates counted in bulk: the pool is as large as if they had been taken and given back). Dense pool only;
+ * valid until the next take or give. */
+const uint32_t *cq_pool_top(uint32_t n);
 
 /* A qubit bit: m, index back to the pool, the bit becomes the outcome.
  * A classical bit: its value, no gate. */
@@ -116,6 +124,8 @@ cq_note  cq_note_union(cq_note a, cq_note b);
 cq_note  cq_note_tpl(int op, const uint32_t *args);   /* template op (64 bits, forward) on args: the result's note */
 int      cq_data(int32_t h);                          /* cq_note_content(h) is data */
 int      cq_rail_zero(int32_t h);                     /* every bit classical 0 */
+int      cq_note_zero(int32_t h);                     /* |0> for the note rules: cq_rail_zero, or a tape rail a later forward run took and nothing has written since */
+void     cq_note_zero_set(int32_t h);
 void     cq_rail_keep(int32_t h);                     /* h is a tape rail from now on: never freed (src/keep.c) */
 int      cq_rail_kept(int32_t h);
 int      cq_keep_open(void);                          /* a tape region is open (src/keep.c) */

@@ -34,4 +34,14 @@ void cq_gates_rail(uint32_t handle, uint32_t width, const uint32_t *qubit);
  * per-qubit state is too large for the cache (src/gates_count.c prefetches it). Never changes anything. */
 void cq_gates_soon(uint32_t q);
 
+/* Optional, weak defaults as above (bulk: 0, the others nothing): a backend that only counts returns 1 from
+ * cq_gates_bulk, and the library then counts the leaf operations of a quantum-address access (src/qram.c)
+ * instead of emitting them. cq_gates_add: that many gates more. cq_gates_layers: the latest layer of a last
+ * gate among the n qubits q (0: none has had one); set != 0 then makes it the layer of each of them, and
+ * each a qubit in use. Every other backend gets every gate. */
+#include <stddef.h>
+int      cq_gates_bulk(void);
+void     cq_gates_add(uint64_t x, uint64_t cnot, uint64_t ccx);
+uint64_t cq_gates_layers(const uint32_t *q, size_t n, uint64_t set);
+
 #endif

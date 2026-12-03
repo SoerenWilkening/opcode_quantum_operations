@@ -58,7 +58,8 @@ void     cqrt_invert_begin(void);   /* src/invert.c */
 void     cqrt_invert_end(void);
 /* Tape regions (src/keep.c): tape `id` is a list of rails that lives for the shot. A region walks it from
  * position 0; cqrt_keep_<W> gives the rail at the cursor: a fresh |0> one on the tape's first run, the same
- * rail on every later run. A bus store called in an open region takes its slot from the tape and, inside a
+ * rail on every later run. A later forward run must find the tape |0> wherever it acts (its stores take
+ * their slots from it): the notes of what it puts into a tape rail are those of a fresh rail. A bus store called in an open region takes its slot from the tape and, inside a
  * cqrt_invert region, is recorded and undone on that slot instead of being a flush point. Regions nest; no
  * gate. A tape rail is never freed. */
 void     cqrt_keep_begin(int32_t id);

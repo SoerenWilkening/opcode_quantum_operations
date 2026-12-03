@@ -1,6 +1,7 @@
 /* Tape regions, cqrt_keep_begin/end and cqrt_keep_<W>: tape `id` is a list of rails that lives for the
  * shot. A region walks it with a cursor from 0: the tape's first run appends a fresh |0> rail per take,
- * every later run gets the rail of that position back, in whatever state it is. A bus store called in an
+ * every later run gets the rail of that position back, in whatever state it is; a forward one takes it as
+ * |0> for the note rules (cq_note_zero), its bits being the qubits the earlier runs left. A bus store called in an
  * open region takes its slot the same way (src/bus.c), so a cqrt_invert region can undo it on the same
  * slot. Bookkeeping of the host execution: never a gate, and never recorded by cq_invert. */
 #include <stdio.h>
@@ -85,6 +86,7 @@ int32_t cq_keep_take(uint32_t w) {
         cq_rail_keep(t->r[g->cur]);
     } else if (cq_rail_width(t->r[g->cur]) != w)
         die("a run takes a rail of another width than the tape's first run took at that position, tape", t->id);
+    else if (!cq_inv_open()) cq_note_zero_set(t->r[g->cur]);   /* a later forward run: the tape is |0> where it acts */
     return t->r[g->cur++];
 }
 

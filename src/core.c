@@ -36,7 +36,7 @@ static void measure(uint32_t h, uint32_t w, uint64_t *v) {
 static void copy(uint32_t c, int ctl, uint32_t s, uint32_t d, uint32_t w) {
     const cq_bit *cb = ctl ? rail(c, 1) : NULL;
     cq_bit *sb = rail(s, w), *db = rail(d, w);
-    int zero = cq_rail_zero((int32_t)d), note = w == 64 && zero;   /* into |0>: d gets s's note (or null under c = 0) */
+    int zero = cq_note_zero((int32_t)d), note = w == 64 && zero;   /* into |0>: d gets s's note (or null under c = 0) */
     cq_note nt = note ? cq_note_get((int32_t)s) : (cq_note){ 0 };
     /* "Data": into |0> what s can hold; d ^= s otherwise: data only if both are. */
     cq_note ct = zero ? cq_note_content((int32_t)s) : cq_content_all((uint32_t[]){ s, d }, 2);
