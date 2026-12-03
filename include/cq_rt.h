@@ -124,6 +124,8 @@ cq_note  cq_note_union(cq_note a, cq_note b);
 cq_note  cq_note_tpl(int op, const uint32_t *args);   /* template op (64 bits, forward) on args: the result's note */
 int      cq_data(int32_t h);                          /* cq_note_content(h) is data */
 int      cq_rail_zero(int32_t h);                     /* every bit classical 0 */
+int      cq_note_zero(int32_t h);                     /* |0> for the note rules: cq_rail_zero, or a tape rail a later forward run took and nothing has written since */
+void     cq_note_zero_set(int32_t h);
 void     cq_rail_keep(int32_t h);                     /* h is a tape rail from now on: never freed (src/keep.c) */
 int      cq_rail_kept(int32_t h);
 int      cq_keep_open(void);                          /* a tape region is open (src/keep.c) */

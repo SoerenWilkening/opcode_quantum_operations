@@ -217,7 +217,7 @@ static void bus_op(int op, int inv, int ctl, uint32_t c, uint32_t m, const uint3
      * cells read can hold; a swap leaves h with what it had or theirs. The cell rule: access. */
     int32_t th = sl ? (int32_t)sl : (int32_t)h;   /* the rail the cells' content goes to */
     uint32_t tw = sl ? 8 * ((w + 7) / 8) : w;
-    int zero = cq_rail_zero(th), note = (op != STORE || (sl && !inv)) && tw == 64 && zero, dh = op == SWAP || sl || (op != STORE && zero);
+    int zero = cq_note_zero(th), note = (op != STORE || (sl && !inv)) && tw == 64 && zero, dh = op == SWAP || sl || (op != STORE && zero);
     cq_bit cb8[64];
     cq_note cn = cq_note_content((int32_t)h), ct, cu = zero ? (cq_note){ 0, { { 0, 0 } } } : cq_note_content(th);
     cq_note nt = note ? cq_note_cells(a, cb8, cq_cells_read(a, cb8, 8)) : none;

@@ -11,7 +11,7 @@
 /* t: the address note (64-bit rails). p, alt: the content ("Data"): what the rail can hold, n = 0 data,
  * n > 0 may hold bytes of a pointer into those objects, no content or n < 0 unknown. dead: cqrt_qram_unbound;
  * ptr: cqrt_qram_pointer. b: the rail's bits when noted; stamp 0: never. */
-typedef struct { cq_note t, p; uint64_t stamp; int dead, alt, ptr, dat; cq_bit b[]; } stored;   /* dat: cqrt_qram_data */
+typedef struct { cq_note t, p; uint64_t stamp; int dead, alt, ptr, dat, z; cq_bit b[]; } stored;   /* dat: cqrt_qram_data; z: cq_note_zero */
 static stored *slot(int32_t h) {
     stored **s = (stored **)cq_rail_note(h);
     if (!*s && !(*s = calloc(1, sizeof **s + cq_rail_width(h) * sizeof(cq_bit)))) { fprintf(stderr, "cq_runtime: note: out of memory\n"); abort(); }
@@ -100,8 +100,28 @@ void cq_note_set(int32_t h, const cq_note *t) {
     stored *s = slot(h);
     if (s->dead) return;
     s->t = *t;
-    s->alt = 0;
+    s->alt = s->z = 0;
     snap(h, s);
+}
+
+/* A tape rail at the take of a later forward run (src/keep.c): |0> wherever the run acts (its stores need
+ * their slots |0>), but its bits are the qubits the earlier runs left, which cq_rail_zero cannot tell from
+ * a value. Until something writes it, it is |0> for the note rules: what goes into it is noted as into a
+ * fresh rail. */
+void cq_note_zero_set(int32_t h) {
+    stored *s = slot(h);
+    s->t = none;
+    s->alt = 0;
+    s->z = 1;
+    snap(h, s);
+}
+int cq_note_zero(int32_t h) {
+    const stored *s = *cq_rail_note(h);
+    const cq_bit *b = cq_rail_bits(h);
+    if (cq_rail_zero(h)) return 1;
+    if (!s || !s->z || !valid(h, s)) return 0;
+    for (uint32_t i = 0, w = cq_rail_width(h); i < w; i++) if (b[i].kind == CQ_BIT_ONE) return 0;
+    return 1;
 }
 
 /* After cq_note_set where the rail has an address note too. cqrt_qram_pointer makes the content the
@@ -110,7 +130,7 @@ void cq_note_set(int32_t h, const cq_note *t) {
 void cq_content_set(int32_t h, const cq_note *c) {
     stored *s = slot(h);
     if (!valid(h, s)) { s->t = none; snap(h, s); }
-    s->p = *c; s->alt = 1;
+    s->p = *c; s->alt = 1; s->z = 0;
     if (s->ptr && !s->dead) s->t = *c;
 }
 cq_note cq_content_all(const uint32_t *h, int n) {

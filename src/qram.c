@@ -5,6 +5,7 @@
  * bit pattern can reach (ABI §1.10 "The memory size"). Every ancilla is
  * taken from one tape A and released only when the call ends, so no ancilla is reused within the
  * call: a reused qubit would carry its last layer and break the note's schedule. */
+#include <execinfo.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -228,6 +229,15 @@ static int objects(cq_note nt, const cq_bit *addr, uint64_t base, uint64_t qm, o
 }
 
 void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t w, uint32_t sl, int inv, const cq_note *ntp, int keep) {
+    /* CQ_QRAM_TRACE=N: the call stack of the N-th access (N: its line among CQ_QRAM_DEBUG's, from 1) on stderr.
+     * An access recorded in a cqrt_invert region runs, and is traced, from the region's end. */
+    static uint64_t seq, trace = ~0ull;
+    if (trace == ~0ull) { const char *e = getenv("CQ_QRAM_TRACE"); trace = e ? strtoull(e, NULL, 10) : 0; }
+    if (++seq == trace) {
+        void *pc[128];
+        fprintf(stderr, "cq_qram: access %llu, called from:\n", (unsigned long long)seq);
+        backtrace_symbols_fd(pc, backtrace(pc, 128), 2);
+    }
     cq_note nt = ntp ? *ntp : cq_note_get((int32_t)ah);
     const cq_bit *addr = cq_rail_bits((int32_t)ah);
     cq_bit *h = cq_rail_bits((int32_t)hh);
@@ -322,7 +332,7 @@ void cq_qram_access(int op, const cq_bit *c, uint32_t ah, uint32_t hh, uint32_t 
     const cq_note null = { 0, { { 0, 0 } } };
     int32_t th = sl ? (int32_t)sl : (int32_t)hh;   /* the rail the cells' content goes to: a tape slot is noted as h is */
     uint32_t tw = sl ? 8 * S : w;
-    int zero = cq_rail_zero(th), dh = op == CQ_BUS_SWAP || sl || (op == CQ_BUS_LOAD && zero);
+    int zero = cq_note_zero(th), dh = op == CQ_BUS_SWAP || sl || (op == CQ_BUS_LOAD && zero);
     cq_note cn = cq_note_content((int32_t)hh), ct, cu = zero ? null : cq_note_content(th);
     int weak = !(w == 64 && cq_note_get((int32_t)hh).n > 0);
     if (sl && inv) {   /* the inverse: the slot gets cells ^ v, the cells what the slot holds */
