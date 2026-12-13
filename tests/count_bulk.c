@@ -157,8 +157,9 @@ int main(void) {
         if (strcmp(na[i], "depth")) assert(a[i] == b[i]);
         else { assert(a[i] >= b[i]); printf("depth: bulk %llu, gate by gate %llu\n", a[i], b[i]); }
     }
-    assert(!strcmp(na[0], "gates") && a[0] > 100000 && !strcmp(na[3], "ccx") && a[3] > 10000);
-    printf("gates %llu, equal on every line but depth\n", a[0]);
+    /* t_ops, not ccx: under CQ_RANK=qec every Toffoli is a temporary AND (src/emit.c) and ccx is 0 */
+    printf("gates %llu, ccx %llu, t_ops %llu, equal on every line but depth\n", a[0], a[3], a[10]);
+    assert(!strcmp(na[0], "gates") && a[0] > 100000 && !strcmp(na[10], "t_ops") && a[10] > 10000);
 
     remove("count_bulk.p.out");
     p = child("count_bulk.p.out", "CQ_COUNT_EVERY", 1);
