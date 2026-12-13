@@ -7,6 +7,7 @@
  * emits gates for ever: CQ_COUNT_EVERY writes a partial report, SIGTERM another, and the signal ends it.
  * Always asserts. */
 #undef NDEBUG
+#define _DEFAULT_SOURCE   /* usleep, setenv, kill: -std=c11 hides them on glibc */
 #include <assert.h>
 #include <signal.h>
 #include <stdio.h>

@@ -2,6 +2,7 @@
  * width, against a host byte array and a plain C model of memory + overlay; the no-fault cases;
  * the link check. A quantum address rail: tests/test_qram.c. Always asserts. */
 #undef NDEBUG
+#define _DEFAULT_SOURCE   /* MAP_ANON: -std=c11 hides it on glibc */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>

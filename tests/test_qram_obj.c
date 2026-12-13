@@ -8,6 +8,7 @@
  * the bit-pattern leaves with the same gates) and the measured problem in miniature. The replay
  * backend is classical, so each run is one basis input. Always asserts. */
 #undef NDEBUG
+#define _DEFAULT_SOURCE   /* MAP_ANON: -std=c11 hides it on glibc */
 #include <assert.h>
 #include <signal.h>
 #include <stdio.h>
