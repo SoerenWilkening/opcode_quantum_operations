@@ -2,6 +2,7 @@
  * go to a pipe, so the real end of the shot (process exit, abort_i1) and the real host calls
  * are what is tested. The callees below are found by name (dlsym): they are not static. */
 #undef NDEBUG
+#define _DEFAULT_SOURCE   /* fileno: -std=c11 hides it on glibc */
 #include <assert.h>
 #include <signal.h>
 #include <stdarg.h>
