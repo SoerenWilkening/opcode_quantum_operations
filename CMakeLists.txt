@@ -174,6 +174,7 @@ add_test(NAME tpl_cast_symbols COMMAND sh -c
 
 # Rotations with a classical angle: src/rot.c, the host k(a) in src/angle_k.c.
 target_sources(cq_backend PRIVATE src/rot.c src/angle_k.c)
+target_link_libraries(cq_backend PUBLIC m)   # glibc keeps ilogb (tests/test_ladder.c) and most of math.h in libm
 add_executable(test_rot tests/test_rot.c)
 target_link_libraries(test_rot cq_test_harness)
 target_include_directories(test_rot PRIVATE src)

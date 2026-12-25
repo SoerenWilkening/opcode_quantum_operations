@@ -4,6 +4,7 @@
  * back; the depth formula of the note in the clean case and linear growth in q; the cap abort;
  * cq_invert. The replay backend is classical: each run is one basis address. Always asserts. */
 #undef NDEBUG
+#define _DEFAULT_SOURCE   /* MAP_ANON: -std=c11 hides it on glibc */
 #include <assert.h>
 #include <signal.h>
 #include <stdio.h>

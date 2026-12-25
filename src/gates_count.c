@@ -18,6 +18,7 @@
  * shortcut: m returns 0 (there is no state), so a program that branches on a measurement counts
  * the 0 branch only; the replay backend (cq_replay.h) counts the same and follows the branches.
  * shortcut: a program that aborts (SIGABRT) or is killed by another signal reports none. */
+#define _POSIX_C_SOURCE 200809L   /* sigaction, alarm: -std=c11 hides them on glibc */
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>

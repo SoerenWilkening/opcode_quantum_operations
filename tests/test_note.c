@@ -9,8 +9,9 @@
 #include "cq_template.h"
 #include "cq_replay.h"
 
-/* X and Y touch, Z stands alone; P holds pointer tables (its own object). */
-static _Alignas(64) uint64_t mem[64], P[16];
+/* X and Y touch, Z stands alone; P holds pointer tables (its own object). One array: two would be laid out
+ * in the linker's order, and P ending where X starts is a second entry for X (gcc puts P first). */
+static _Alignas(64) uint64_t mem[64 + 16], *const P = mem + 64;
 static uint64_t X, Y, Z, ZE;   /* ZE: one past Z's end, in no object */
 static uint32_t M;
 
@@ -298,7 +299,7 @@ static void unbound(void) {
 int main(void) {
     X = (uint64_t)(uintptr_t)mem; Y = X + 64; Z = X + 256; ZE = Z + 64;
     cqrt_qram_object((int64_t)X, 64); cqrt_qram_object((int64_t)Y, 64); cqrt_qram_object((int64_t)Z, 64);
-    cqrt_qram_object((int64_t)(uintptr_t)P, sizeof P);   /* a quantum address reaches registered memory only */
+    cqrt_qram_object((int64_t)(uintptr_t)P, 16 * sizeof *P);   /* a quantum address reaches registered memory only */
     M = cqrt_qram_alloc_i8(0);
     value_rule(); keep(); drops(); end_flag(); loads(); cells(); data(); invert(); unbound();
     printf("note ok\n");
