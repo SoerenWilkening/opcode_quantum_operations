@@ -13,13 +13,15 @@ static void same_as_file(FILE *got, const char *path) {
     FILE *want = fopen(path, "r");
     if (!want) { perror(path); abort(); }
     rewind(got);
-    for (long at = 0;; at++) {
-        int a = fgetc(got), b = fgetc(want);
-        if (a != b) {
-            fprintf(stderr, "depth: %s is stale (differs at byte %ld); regenerate: " REGEN "\n", path, at);
+    static char a[1 << 16], b[1 << 16];
+    for (int line = 1;; line++) {
+        char *ga = fgets(a, sizeof a, got), *gb = fgets(b, sizeof b, want);
+        if (!ga && !gb) break;
+        if (!ga || !gb || strcmp(a, b)) {
+            fprintf(stderr, "depth: %s is stale (line %d); regenerate: " REGEN "\nmeasured: %sshipped:  %s",
+                    path, line, ga ? a : "(end)\n", gb ? b : "(end)\n");
             abort();
         }
-        if (a == EOF) break;
     }
     fclose(want);
 }
