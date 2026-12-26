@@ -96,7 +96,7 @@ static void shift_add(pp *m, const cq_bit **res) {
 }
 
 /* ---- Tree: columns of (bit, estimated ready time), Dadda stages, one final add. */
-typedef struct { const cq_bit *b; uint32_t t; } cbit;
+typedef struct { const cq_bit *b; uint32_t t, i; } cbit;   /* i: push order */
 typedef struct { cbit *v; uint32_t n, cap; } col;
 static void push(col *c, const cq_bit *b, uint32_t t) {
     if (b->kind == CQ_BIT_ZERO) return;   /* formed already, so a classical 0 stays 0 */
@@ -104,11 +104,13 @@ static void push(col *c, const cq_bit *b, uint32_t t) {
         c->cap = c->cap ? 2 * c->cap : 8;
         if (!(c->v = realloc(c->v, c->cap * sizeof *c->v))) { fprintf(stderr, "cq_runtime: out of memory\n"); abort(); }
     }
-    c->v[c->n++] = (cbit){ b, t };
+    c->v[c->n] = (cbit){ b, t, c->n };
+    c->n++;
 }
 static int by_time(const void *a, const void *b) {
-    uint32_t x = ((const cbit *)a)->t, y = ((const cbit *)b)->t;
-    return (x > y) - (x < y);
+    const cbit *x = a, *y = b;   /* ties in push order: qsort is not stable, and libcs differ */
+    if (x->t != y->t) return (x->t > y->t) - (x->t < y->t);
+    return (x->i > y->i) - (x->i < y->i);
 }
 
 /* One Dadda stage: every column to at most d bits, counting the carries it receives. A full adder
